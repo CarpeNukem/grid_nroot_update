@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Dalamud.Interface.Textures;
+using Dalamud.Game;
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Game.Command;
@@ -3134,8 +3135,14 @@ public sealed class Plugin : IDalamudPlugin
         if (territoryTypeId == 0)
             return null;
 
-        var territory = PluginService.Data.GetExcelSheet<Lumina.Excel.Sheets.TerritoryType>()?.GetRowOrDefault(territoryTypeId);
-        var placeName = territory?.PlaceName.ValueNullable;
+        // In English whatever language the client runs in: the venue address and the district
+        // aliases are English, and a German client's "Dorf des Nebels" is never "Mist", which put
+        // every non-English guest standing in the venue somewhere else.
+        var territory = PluginService.Data.GetExcelSheet<Lumina.Excel.Sheets.TerritoryType>(ClientLanguage.English)?.GetRowOrDefault(territoryTypeId);
+        if (territory is null)
+            return null;
+
+        var placeName = PluginService.Data.GetExcelSheet<Lumina.Excel.Sheets.PlaceName>(ClientLanguage.English)?.GetRowOrDefault(territory.Value.PlaceName.RowId);
         if (placeName is null)
             return null;
 
