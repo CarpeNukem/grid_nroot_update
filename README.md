@@ -6,8 +6,10 @@ Dalamud plugin for The Grid venue. It opens a cyberdeck-style app with venue add
 
 1. Install and enable Penumbra.
 2. Load the plugin as a dev plugin or install it from the custom repository.
-3. Open Settings and press **Install**, or use `/grid update`. The plugin downloads the venue mod, installs it in Penumbra, and completes setup automatically.
+3. Open the deck and press **Install** on its home screen (the first time it opens, the deck offers this itself), or use `/grid update`. The plugin downloads the venue mod, installs it in Penumbra, and completes setup automatically.
 4. If a permanent Penumbra collection named `Grid` or `TheGrid` exists, the plugin uses it. Otherwise, it creates and manages a temporary collection automatically.
+
+The venue mod lives on the deck's home screen, under the banner: one button that shows the mod's state and does the next step (**Install**, **Update**, **Finish Setup**, **Try Again**, or a fresh check when it is current), with **Repair...** beside it. While an install runs the button fills with its progress. When something fails, the banner says what and why, and **Copy Reason** puts the details on the clipboard, with the deck and venue mod versions, to send to the staff. A failure, or an update waiting while automatic updates are off, also shows as a bar above the other screens with the same button. Settings keeps the automatic-update switch and the venue mod's details.
 
 The release source is locked to `CarpeNukem/grid_nroot_update`. The plugin checks GitHub releases and downloads the configured venue mod asset.
 

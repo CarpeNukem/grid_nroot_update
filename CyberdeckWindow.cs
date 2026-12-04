@@ -27,6 +27,8 @@ internal sealed partial class CyberdeckWindow
     private const string PlayerSyncSyncshellId = "n_root";
     private const string TarotReaderRecipient = "Virginia John@Raiden";
     private const string TarotReadingRequestMessage = "Hello, I'd like to request a tarot reading.";
+    private static readonly string DeckVersion =
+        typeof(CyberdeckWindow).Assembly.GetName().Version is { } deckVersion ? deckVersion.ToString(3) : "unknown";
     private static readonly string IntrusionEncryptedPayload = DecodeIntrusionReward(
         [0x59, 0x26, 0x56, 0x29, 0x0A, 0x2F, 0x3C, 0x07, 0x0C, 0x2E, 0x57, 0x31, 0x55, 0x3D, 0x37, 0x17, 0x5D, 0x26, 0x25, 0x59]);
     private static readonly string IntrusionPayloadHint = DecodeIntrusionReward(
@@ -140,6 +142,12 @@ internal sealed partial class CyberdeckWindow
     private static readonly TimeSpan SongRequestCooldown = TimeSpan.FromMinutes(1);
     private readonly Dictionary<string, (bool Success, string Message)> staffRequestFeedback = new(StringComparer.OrdinalIgnoreCase);
     private bool showInstallationDetails;
+    private bool venueModPenumbraAvailable;
+    private string? venueModDirectory;
+    private long venueModPresenceCheckedAt;
+    private UpdateUiSnapshot? venueModPresenceCheckedFor;
+    /// <summary>When the guest last pressed a venue mod action; the bar on the other screens follows that operation.</summary>
+    private DateTimeOffset? venueModActionPressedAt;
     private CyberdeckThemeId customThemeSource = CyberdeckThemeId.Grid;
     private bool mainWindowCollapsed;
     private bool restoreMainWindowSize;
@@ -303,11 +311,13 @@ internal sealed partial class CyberdeckWindow
 
         UpdateBadges();
         var updateStatus = getUpdateStatus();
-        // Home owns a fixed status surface inside the banner terminal. Do not insert
-        // a second rail above it and shift the whole deck while an operation runs.
+        // Home owns a fixed status surface inside the banner terminal, and the venue
+        // mod row under it. Do not insert a second rail above them and shift the
+        // whole deck while an operation runs. The other screens get the rail only
+        // for what needs the guest.
         if (config.FirstRunCompleted &&
             selectedView != DeckView.Home &&
-            ShouldShowUpdateStatusRail(updateStatus))
+            ShouldShowVenueModRail(updateStatus))
         {
             DrawUpdateStatusRail(updateStatus);
             ImGui.Spacing();
@@ -545,17 +555,54 @@ internal sealed partial class CyberdeckWindow
         focusIntrusionWindow = true;
     }
 
-    private static bool ShouldShowUpdateStatusRail(UpdateUiSnapshot status)
+    /// <summary>Whether Home's banner terminal shows the updater instead of its ambient lines.</summary>
+    private static bool ShouldShowUpdateStatusInTerminal(UpdateUiSnapshot status)
     {
         if (status.IsBusy ||
             status.Phase is UpdateOperationPhase.Error or UpdateOperationPhase.NeedsAttention ||
             status.ReleaseAvailability == UpdateReleaseAvailability.UpdateAvailable)
             return true;
 
-        return status.Phase == UpdateOperationPhase.Success &&
-               status.CompletedAt is { } completedAt &&
-               DateTimeOffset.UtcNow - completedAt < TimeSpan.FromSeconds(8);
+        return IsRecentSuccess(status);
     }
+
+    private static bool IsRecentSuccess(UpdateUiSnapshot status)
+        => status.Phase == UpdateOperationPhase.Success &&
+           status.CompletedAt is { } completedAt &&
+           DateTimeOffset.UtcNow - completedAt < TimeSpan.FromSeconds(8);
+
+    /// <summary>
+    /// Whether the bar above the other screens is shown.
+    ///
+    /// Only for what needs the guest: a failure, an update waiting for them in
+    /// manual mode, or an operation they started themselves, with its result for
+    /// a few seconds. Automatic updates run without it; Home shows every state in
+    /// its own row.
+    /// </summary>
+    private bool ShouldShowVenueModRail(UpdateUiSnapshot status)
+    {
+        if (status.Phase is UpdateOperationPhase.Error or UpdateOperationPhase.NeedsAttention)
+            return true;
+
+        if (IsOperationStartedByGuest(status) && (status.IsBusy || IsRecentSuccess(status)))
+            return true;
+
+        return !status.IsBusy &&
+               !config.FullAuto &&
+               status.ReleaseAvailability == UpdateReleaseAvailability.UpdateAvailable &&
+               GetVenueModPresence(status).ModDirectory is not null;
+    }
+
+    /// <summary>
+    /// Whether the operation on screen is the one the guest pressed for. The
+    /// updater stamps an operation's start when it is queued, which happens inside
+    /// the press, so a start just after the press is that press's.
+    /// </summary>
+    private bool IsOperationStartedByGuest(UpdateUiSnapshot status)
+        => venueModActionPressedAt is { } pressedAt &&
+           status.StartedAt is { } startedAt &&
+           startedAt >= pressedAt &&
+           startedAt - pressedAt < TimeSpan.FromSeconds(10);
 
     private void DrawFirstRunPrompt()
     {
@@ -614,8 +661,18 @@ internal sealed partial class CyberdeckWindow
         var uiScale = GetUiScale();
         var statusColor = GetUpdateStatusColor(status);
         var isFailure = status.Phase is UpdateOperationPhase.Error or UpdateOperationPhase.NeedsAttention;
-        var detail = isFailure ? GetVisibleStatusDetail(status) : null;
-        var technicalError = isFailure ? GetDistinctTechnicalError(status, detail) : null;
+        var detail = isFailure ? GetFailureReason(status) : null;
+        var fullDetail = isFailure ? GetVisibleStatusDetail(status) : null;
+        var technicalError = isFailure ? GetDistinctTechnicalError(status, fullDetail) : null;
+        // A setup failure's error repeats the step list the reason was picked from.
+        if (technicalError is not null &&
+            ((fullDetail?.Contains(technicalError, StringComparison.OrdinalIgnoreCase) ?? false) ||
+             (detail?.Contains(technicalError, StringComparison.OrdinalIgnoreCase) ?? false)))
+            technicalError = null;
+        // A failure or a waiting update carries its next step, so the guest can act
+        // from whichever screen they are on.
+        var showActions = !status.IsBusy &&
+                          (isFailure || status.ReleaseAvailability == UpdateReleaseAvailability.UpdateAvailable);
         var wrapWidth = MathF.Max(1, ImGui.GetContentRegionAvail().X - (20 * uiScale));
         var height = status.IsBusy
             ? 82f * uiScale
@@ -624,6 +681,8 @@ internal sealed partial class CyberdeckWindow
                   GetWrappedTextHeight(detail, wrapWidth) +
                   GetWrappedTextHeight(technicalError is null ? null : $"Reason: {technicalError}", wrapWidth)
                 : 42f * uiScale;
+        if (showActions)
+            height += GetVenueModRowHeight(uiScale) + ImGui.GetStyle().ItemSpacing.Y;
 
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(10, 7) * uiScale);
         if (ImGui.BeginChild("update_status_rail", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar))
@@ -674,6 +733,9 @@ internal sealed partial class CyberdeckWindow
                         ImGui.PopStyleColor();
                     }
                 }
+
+                if (showActions)
+                    DrawVenueModRow(status, includeRepair: false);
             }
         }
 
@@ -861,29 +923,6 @@ internal sealed partial class CyberdeckWindow
         return string.Join(' ', segments.TakeLast(Math.Min(3, segments.Length))).ToUpperInvariant();
     }
 
-    private static string GetSettingsTelemetry(UpdateUiSnapshot status)
-    {
-        if (status.IsBusy)
-        {
-            return status.Phase switch
-            {
-                UpdateOperationPhase.Checking => "CHECKING",
-                UpdateOperationPhase.Downloading => "DOWNLOADING",
-                UpdateOperationPhase.Importing => "INSTALLING",
-                UpdateOperationPhase.Assigning or UpdateOperationPhase.Configuring or UpdateOperationPhase.WaitingForPenumbra => "FINISHING SETUP",
-                _ => "QUEUED",
-            };
-        }
-
-        if (status.Phase == UpdateOperationPhase.Error)
-            return "SYSTEM FAULT";
-        if (status.Phase == UpdateOperationPhase.NeedsAttention)
-            return "ACTION REQUIRED";
-        if (status.ReleaseAvailability == UpdateReleaseAvailability.UpdateAvailable)
-            return status.AvailableVersion is { Length: > 0 } version ? $"UPDATE v{version}" : "UPDATE READY";
-        return status.InstalledVersion is { Length: > 0 } installed ? $"INSTALLED v{installed}" : "READY";
-    }
-
     private static int GetNetworkSignalCount()
     {
         try
@@ -998,34 +1037,420 @@ internal sealed partial class CyberdeckWindow
         }
         ImGui.SetCursorScreenPos(afterHeaderCursor);
 
-        if (ImGui.Button($"NAVIGATE // {config.VenueAddress}", new Vector2(ImGui.GetContentRegionAvail().X, 0)))
-            OpenAddress();
-        DrawHoverTooltip(LifestreamNavigationTooltip);
-
-        var updateStatus = getUpdateStatus();
-        if (CyberdeckWidgets.DrawActionButton(
-                "CHECK FOR UPDATES",
-                updateStatus.IsBusy,
-                new Vector2(ImGui.GetContentRegionAvail().X, 0)))
-            checkForUpdates();
+        // Navigation lives on the Address screen. The landing screen's one action
+        // is the venue mod, because that is what the deck is for.
+        DrawVenueModRow(getUpdateStatus(), includeRepair: true);
         ImGui.Spacing();
     }
+
+    private static float GetVenueModRowHeight(float uiScale)
+        => MathF.Max(ImGui.GetFrameHeight(), 30 * uiScale);
+
+    private static float GetButtonWidth(string label)
+        => ImGui.CalcTextSize(label).X + (ImGui.GetStyle().FramePadding.X * 2);
+
+    /// <summary>
+    /// The venue mod row: its state and next step as one button, Copy Reason
+    /// beside it after a failure, and Repair. Home draws it under the banner; the
+    /// bar on the other screens draws it without Repair.
+    ///
+    /// The row keeps its height in every state, so the deck below never moves
+    /// while an install runs; the progress fills the button instead.
+    /// </summary>
+    private void DrawVenueModRow(UpdateUiSnapshot status, bool includeRepair)
+    {
+        var uiScale = GetUiScale();
+        var spacing = ImGui.GetStyle().ItemSpacing.X;
+        var (penumbraAvailable, modDirectory) = GetVenueModPresence(status);
+        var step = GetVenueModStep(status, penumbraAvailable, modDirectory);
+        var failureReport = penumbraAvailable ? BuildFailureReport(status, modDirectory is not null) : null;
+        var height = GetVenueModRowHeight(uiScale);
+        var width = ImGui.GetContentRegionAvail().X;
+
+        const string repairLabel = "REPAIR...";
+        var copyLabel = "COPY REASON";
+        float GetSecondaryWidth(string copy)
+            => (failureReport is null ? 0 : GetButtonWidth(copy) + spacing) +
+               (includeRepair ? GetButtonWidth(repairLabel) + spacing : 0);
+        if (width - GetSecondaryWidth(copyLabel) < GetButtonWidth(step.ShortLabel))
+            copyLabel = "COPY";
+        var mainWidth = MathF.Max(1, width - GetSecondaryWidth(copyLabel));
+
+        if (DrawVenueModStepButton(step, status, new Vector2(mainWidth, height)))
+            RunVenueModAction(step.Action);
+
+        if (failureReport is not null)
+        {
+            ImGui.SameLine();
+            if (ImGui.Button($"{copyLabel}##venue_mod_copy_reason", new Vector2(GetButtonWidth(copyLabel), height)))
+                CopyToClipboard(failureReport, "REASON COPIED");
+            DrawHoverTooltip("Copy what went wrong, to send to the staff.");
+        }
+
+        if (!includeRepair)
+            return;
+
+        ImGui.SameLine();
+        var repairDisabled = status.IsBusy || !penumbraAvailable || modDirectory is null;
+        if (CyberdeckWidgets.DrawActionButton(
+                $"{repairLabel}##venue_mod_repair",
+                repairDisabled,
+                new Vector2(GetButtonWidth(repairLabel), height)))
+            ImGui.OpenPopup("confirm_reinstall");
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip("Download and install the venue mod again, for when the venue looks wrong.");
+        DrawRepairConfirmation(status);
+    }
+
+    /// <summary>
+    /// The venue mod's next step, drawn as a button whose label is the state.
+    /// While an operation runs the button cannot be pressed; it fills by the
+    /// bytes when the download size is known, and otherwise a band glides across
+    /// it, held still when animations are off. A steady glide, never a flash.
+    /// </summary>
+    private bool DrawVenueModStepButton(VenueModStep step, UpdateUiSnapshot status, Vector2 size)
+    {
+        var min = ImGui.GetCursorScreenPos();
+        var max = min + size;
+        var actionable = step.Action != VenueModAction.None;
+        bool clicked;
+        ImGui.BeginDisabled(!actionable);
+        if (step.Accent)
+        {
+            using (CyberdeckTheme.PushAccentButton())
+                clicked = ImGui.Button("##venue_mod_step", size);
+        }
+        else
+        {
+            clicked = ImGui.Button("##venue_mod_step", size);
+        }
+        ImGui.EndDisabled();
+        var hovered = ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled);
+
+        var drawList = ImGui.GetWindowDrawList();
+        if (status.IsBusy)
+        {
+            var fill = ImGui.GetColorU32(CyberdeckTheme.WithAlpha(GetUpdateStatusColor(status), 0.30f));
+            var rounding = ImGui.GetStyle().FrameRounding;
+            if (status.ProgressFraction is { } fraction)
+            {
+                var fillWidth = size.X * (float)Math.Clamp(fraction, 0d, 1d);
+                if (fillWidth >= 1)
+                    drawList.AddRectFilled(min, new Vector2(min.X + fillWidth, max.Y), fill, rounding);
+            }
+            else
+            {
+                var bandWidth = size.X * 0.28f;
+                var phase = config.ReduceMotion
+                    ? 0.5f
+                    : 0.5f + (0.5f * MathF.Sin((float)ImGui.GetTime() * 2.4f));
+                var bandMin = new Vector2(min.X + (MathF.Max(0, size.X - bandWidth) * phase), min.Y);
+                drawList.AddRectFilled(bandMin, new Vector2(bandMin.X + bandWidth, max.Y), fill, rounding);
+            }
+        }
+
+        var textWidth = MathF.Max(1, size.X - (ImGui.GetStyle().FramePadding.X * 2));
+        var label = ImGui.CalcTextSize(step.Label).X <= textWidth
+            ? step.Label
+            : EllipsizeToWidth(step.ShortLabel, textWidth);
+        var labelSize = ImGui.CalcTextSize(label);
+        var labelPosition = min + ((size - labelSize) * 0.5f);
+        drawList.AddText(
+            new Vector2(MathF.Floor(labelPosition.X), MathF.Floor(labelPosition.Y)),
+            ImGui.GetColorU32(CyberdeckTheme.Palette.Text),
+            label);
+
+        if (hovered && !string.IsNullOrWhiteSpace(step.Tooltip))
+            ImGui.SetTooltip(step.Tooltip);
+        return clicked && actionable;
+    }
+
+    private void DrawRepairConfirmation(UpdateUiSnapshot status)
+    {
+        if (!ImGui.BeginPopup("confirm_reinstall"))
+            return;
+
+        ImGui.TextColored(CyberdeckTheme.Palette.Amber, "Repair installation");
+        ImGui.TextWrapped("This downloads and installs the latest venue mod again. Use it when files are missing or the mod is not working correctly.");
+        ImGui.Spacing();
+        var popupSpacing = ImGui.GetStyle().ItemSpacing.X;
+        var popupButtonWidth = MathF.Max(100, (ImGui.GetContentRegionAvail().X - popupSpacing) / 2);
+        using (CyberdeckTheme.PushAccentButton())
+        {
+            if (CyberdeckWidgets.DrawActionButton("Repair", status.IsBusy, new Vector2(popupButtonWidth, 0)))
+            {
+                RunVenueModAction(VenueModAction.Repair);
+                ImGui.CloseCurrentPopup();
+            }
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button("Cancel", new Vector2(popupButtonWidth, 0)))
+            ImGui.CloseCurrentPopup();
+        ImGui.EndPopup();
+    }
+
+    private void RunVenueModAction(VenueModAction action)
+    {
+        if (action == VenueModAction.None)
+            return;
+
+        venueModActionPressedAt = DateTimeOffset.UtcNow;
+        switch (action)
+        {
+            case VenueModAction.OpenPluginInstaller:
+                PluginService.Commands.ProcessCommand("/xlplugins");
+                break;
+            case VenueModAction.Install:
+                queueReconcile();
+                break;
+            case VenueModAction.Repair:
+                queueReconcileForce();
+                break;
+            case VenueModAction.FinishSetup:
+                assignAll();
+                break;
+            case VenueModAction.CheckForUpdates:
+                checkForUpdates();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// What the venue mod row says and does in the state the updater is in.
+    /// A running operation comes first, then Penumbra, since nothing else can
+    /// work without it, then a failure, then what is missing or out of date.
+    /// </summary>
+    private static VenueModStep GetVenueModStep(UpdateUiSnapshot status, bool penumbraAvailable, string? modDirectory)
+    {
+        if (status.IsBusy)
+        {
+            var (busyLabel, busyShortLabel) = GetBusyVenueModLabels(status);
+            return new VenueModStep(busyLabel, busyShortLabel, VenueModAction.None, false, status.Detail);
+        }
+
+        if (!penumbraAvailable)
+        {
+            return new VenueModStep(
+                "OPEN PLUGIN INSTALLER",
+                "GET PENUMBRA",
+                VenueModAction.OpenPluginInstaller,
+                true,
+                "The venue mod needs Penumbra. Install or enable it in the plugin installer.");
+        }
+
+        if (status.Phase is UpdateOperationPhase.Error or UpdateOperationPhase.NeedsAttention)
+        {
+            if (status.Operation == UpdateOperationKind.Assignment)
+                return new VenueModStep("FINISH SETUP", "FINISH SETUP", VenueModAction.FinishSetup, true, "Run the last setup step again.");
+
+            // Retry what failed: a failed check is checked again rather than
+            // turned into an install the guest did not ask for.
+            var retry = status.Operation switch
+            {
+                UpdateOperationKind.Reconcile => VenueModAction.Install,
+                UpdateOperationKind.Repair => VenueModAction.Repair,
+                _ => VenueModAction.CheckForUpdates,
+            };
+            return new VenueModStep("TRY AGAIN", "RETRY", retry, true, null);
+        }
+
+        if (modDirectory is null)
+        {
+            return new VenueModStep(
+                "INSTALL VENUE MOD",
+                "INSTALL",
+                VenueModAction.Install,
+                true,
+                "Download the venue mod and set it up in Penumbra.");
+        }
+
+        if (status.AvailableVersion is { Length: > 0 } available)
+            return new VenueModStep($"UPDATE TO v{available}", "UPDATE", VenueModAction.Install, true, null);
+
+        var installed = status.InstalledVersion is { Length: > 0 } installedVersion ? $"v{installedVersion}" : "INSTALLED";
+        return status.ReleaseAvailability == UpdateReleaseAvailability.UpToDate
+            ? new VenueModStep(
+                $"VENUE MOD {installed} // UP TO DATE",
+                $"{installed} // UP TO DATE",
+                VenueModAction.CheckForUpdates,
+                false,
+                "Check for a newer version.")
+            : new VenueModStep(
+                $"VENUE MOD {installed} // CHECK FOR UPDATES",
+                "CHECK FOR UPDATES",
+                VenueModAction.CheckForUpdates,
+                false,
+                null);
+    }
+
+    private static (string Label, string ShortLabel) GetBusyVenueModLabels(UpdateUiSnapshot status)
+    {
+        var release = status.AvailableVersion is { Length: > 0 } available
+            ? $"v{available}"
+            : status.LatestVersion is { Length: > 0 } latest
+                ? $"v{latest}"
+                : "VENUE MOD";
+        var progress = status.ProgressFraction is { } fraction
+            ? $"{fraction * 100:0}%"
+            : status.BytesDownloaded is { } downloaded
+                ? FormatBytes(downloaded)
+                : "...";
+        return status.Phase switch
+        {
+            UpdateOperationPhase.Checking => ("CHECKING FOR UPDATES...", "CHECKING..."),
+            UpdateOperationPhase.Downloading => ($"DOWNLOADING {release} // {progress}", $"DOWNLOADING {progress}"),
+            UpdateOperationPhase.Importing or UpdateOperationPhase.WaitingForPenumbra => ($"INSTALLING {release}...", "INSTALLING..."),
+            UpdateOperationPhase.Configuring or UpdateOperationPhase.Assigning => ("FINISHING SETUP...", "FINISHING..."),
+            _ => ("STARTING...", "STARTING..."),
+        };
+    }
+
+    /// <summary>
+    /// Why the venue mod failed, in a sentence or two, for the banner.
+    ///
+    /// After a setup failure the updater's detail strings every setup step
+    /// together, the ones that worked first, so two lines of it would show only
+    /// what went right. The steps that failed are picked out instead.
+    /// </summary>
+    private string? GetFailureReason(UpdateUiSnapshot status)
+    {
+        if (status.Operation == UpdateOperationKind.Assignment && status.Phase == UpdateOperationPhase.Error)
+        {
+            var failedSteps = InstallStatusItems
+                .Where(item => item.Ok == false && !string.IsNullOrWhiteSpace(item.Label))
+                .Select(item => item.Label.Trim().TrimEnd('.'))
+                .ToList();
+            if (failedSteps.Count > 0)
+                return string.Join(". ", failedSteps) + ".";
+        }
+
+        return GetVisibleStatusDetail(status);
+    }
+
+    /// <summary>
+    /// What Copy Reason puts on the clipboard: what failed and why, with the deck
+    /// and venue mod versions, on one line so it pastes the same into a tell or a
+    /// Discord message. Null when nothing failed.
+    /// </summary>
+    private string? BuildFailureReport(UpdateUiSnapshot status, bool modInstalled)
+    {
+        if (status.IsBusy || status.Phase is not (UpdateOperationPhase.Error or UpdateOperationPhase.NeedsAttention))
+            return null;
+
+        var venueMod = !modInstalled
+            ? "venue mod not installed"
+            : status.InstalledVersion is { Length: > 0 } installed
+                ? $"venue mod v{installed}"
+                : "venue mod installed";
+        if (status.LatestVersion is { Length: > 0 } latest &&
+            !string.Equals(latest, status.InstalledVersion, StringComparison.OrdinalIgnoreCase))
+            venueMod += $", latest v{latest}";
+
+        var parts = new List<string>
+        {
+            $"The Grid Cyberdeck v{DeckVersion}",
+            venueMod,
+            status.FailureStage is { } stage
+                ? $"{status.Status} (step: {GetUpdateStageLabel(stage)})"
+                : status.Status,
+        };
+
+        // The reason first, then the updater's full detail and the error behind
+        // it, each only when it adds something the parts before it do not say.
+        var explanations = new List<string>();
+        void AddExplanation(string? text, string prefix = "")
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return;
+            var trimmed = text.Trim();
+            if (explanations.Any(existing => existing.Contains(trimmed, StringComparison.OrdinalIgnoreCase)))
+                return;
+            explanations.Add(trimmed);
+            parts.Add(prefix + trimmed);
+        }
+
+        var detail = GetVisibleStatusDetail(status);
+        AddExplanation(GetFailureReason(status));
+        AddExplanation(detail);
+        AddExplanation(GetDistinctTechnicalError(status, detail), "Error: ");
+        if (status.CompletedAt is { } completedAt)
+            parts.Add(completedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
+
+        return string.Join(" // ", parts.Select(part => part.ReplaceLineEndings(" ")));
+    }
+
+    /// <summary>
+    /// Whether Penumbra is running and where the venue mod is installed, for the
+    /// venue mod row.
+    ///
+    /// Penumbra's mod list runs to thousands of entries on a modder's machine, so
+    /// it is read every couple of seconds rather than every frame, and again as
+    /// soon as an operation settles, so the row never offers Install for a moment
+    /// after an install finished.
+    /// </summary>
+    private (bool PenumbraAvailable, string? ModDirectory) GetVenueModPresence(UpdateUiSnapshot status)
+    {
+        var now = Environment.TickCount64;
+        var settled = !status.IsBusy && !ReferenceEquals(status, venueModPresenceCheckedFor);
+        if (settled || now - venueModPresenceCheckedAt > 2000)
+        {
+            venueModPresenceCheckedAt = now;
+            venueModPresenceCheckedFor = status;
+            venueModPenumbraAvailable = isPenumbraAvailable();
+            venueModDirectory = GetImportedModDirectory(config.GetPrimaryMapping(), venueModPenumbraAvailable);
+        }
+
+        return (venueModPenumbraAvailable, venueModDirectory);
+    }
+
+    private enum VenueModAction
+    {
+        None,
+        OpenPluginInstaller,
+        Install,
+        Repair,
+        FinishSetup,
+        CheckForUpdates,
+    }
+
+    private readonly record struct VenueModStep(
+        string Label,
+        string ShortLabel,
+        VenueModAction Action,
+        bool Accent,
+        string? Tooltip);
 
     private void DrawAmbientTerminalBurst(ImDrawListPtr drawList, Vector2 start, Vector2 size, float uiScale)
     {
         var now = Environment.TickCount64;
+        // What the guest just did is answered first, so Copy Reason can say it
+        // copied while the failure it copied from is on screen.
+        if (transientFeedback is { } feedback && now <= transientFeedbackUntil)
+        {
+            nextAmbientTerminalLineAt = now + 500;
+            DrawTerminalPriorityMessage(drawList, start, size, uiScale, $"> SYSTEM // {feedback}", CyberdeckTheme.Palette.Cyan);
+            return;
+        }
+
         var updateStatus = getUpdateStatus();
-        if (ShouldShowUpdateStatusRail(updateStatus))
+        if (ShouldShowUpdateStatusInTerminal(updateStatus))
         {
             nextAmbientTerminalLineAt = now + 500;
             DrawSystemTerminalStatus(drawList, start, size, uiScale, updateStatus);
             return;
         }
 
-        if (transientFeedback is { } feedback && now <= transientFeedbackUntil)
+        if (!GetVenueModPresence(updateStatus).PenumbraAvailable)
         {
             nextAmbientTerminalLineAt = now + 500;
-            DrawTerminalPriorityMessage(drawList, start, size, uiScale, $"> SYSTEM // {feedback}", CyberdeckTheme.Palette.Cyan);
+            DrawTerminalPriorityMessage(
+                drawList,
+                start,
+                size,
+                uiScale,
+                "> PENUMBRA OFFLINE // THE VENUE MOD NEEDS IT",
+                CyberdeckTheme.Palette.Amber);
             return;
         }
 
@@ -1324,6 +1749,13 @@ internal sealed partial class CyberdeckWindow
             new Vector2(bandMax.X, bandMin.Y),
             ImGui.GetColorU32(CyberdeckTheme.WithAlpha(statusColor, 0.82f)),
             MathF.Max(1, uiScale));
+
+        if (status.Phase is UpdateOperationPhase.Error or UpdateOperationPhase.NeedsAttention)
+        {
+            DrawTerminalFailure(drawList, bandMin, bandMax, uiScale, status, statusColor);
+            return;
+        }
+
         drawList.AddText(
             bandMin + new Vector2(7, 26) * uiScale,
             ImGui.GetColorU32(statusColor),
@@ -1362,6 +1794,80 @@ internal sealed partial class CyberdeckWindow
             signalStart + new Vector2(signalWidth, 0),
             ImGui.GetColorU32(statusColor),
             MathF.Max(1.5f, 2 * uiScale));
+    }
+
+    /// <summary>
+    /// A failure in Home's banner terminal: what failed, then why, inside the
+    /// band's fixed height. A long reason is cut to fit rather than growing the
+    /// banner; all of it is one press of Copy Reason away.
+    /// </summary>
+    private void DrawTerminalFailure(
+        ImDrawListPtr drawList,
+        Vector2 bandMin,
+        Vector2 bandMax,
+        float uiScale,
+        UpdateUiSnapshot status,
+        Vector4 statusColor)
+    {
+        var padding = new Vector2(7, 6) * uiScale;
+        var origin = bandMin + padding;
+        var width = MathF.Max(1, bandMax.X - bandMin.X - (padding.X * 2));
+        var lineHeight = ImGui.GetTextLineHeight();
+        drawList.AddText(origin, ImGui.GetColorU32(statusColor), EllipsizeToWidth($"> {status.Status}", width));
+
+        var reason = GetFailureReason(status);
+        if (string.IsNullOrWhiteSpace(reason))
+            return;
+
+        var reasonTop = origin.Y + lineHeight + (2 * uiScale);
+        var maxLines = Math.Max(1, (int)((bandMax.Y - (2 * uiScale) - reasonTop) / lineHeight));
+        var lines = WrapToLines(reason.ReplaceLineEndings(" "), width, maxLines);
+        for (var index = 0; index < lines.Count; index++)
+        {
+            drawList.AddText(
+                new Vector2(origin.X, reasonTop + (index * lineHeight)),
+                ImGui.GetColorU32(CyberdeckTheme.Palette.Text),
+                lines[index]);
+        }
+    }
+
+    /// <summary>
+    /// Word-wraps <paramref name="text"/> into at most <paramref name="maxLines"/>
+    /// lines of <paramref name="width"/>; whatever does not fit is cut with an
+    /// ellipsis on the last one.
+    /// </summary>
+    private static List<string> WrapToLines(string text, float width, int maxLines)
+    {
+        var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var lines = new List<string>();
+        var line = string.Empty;
+        var next = 0;
+        while (next < words.Length)
+        {
+            var candidate = line.Length == 0 ? words[next] : $"{line} {words[next]}";
+            if (line.Length > 0 && ImGui.CalcTextSize(candidate).X > width)
+            {
+                lines.Add(line);
+                line = string.Empty;
+                if (lines.Count == maxLines)
+                    break;
+                continue;
+            }
+
+            line = candidate;
+            next++;
+        }
+
+        if (line.Length > 0)
+            lines.Add(line);
+        if (lines.Count == 0)
+            return lines;
+
+        if (next < words.Length)
+            lines[^1] = $"{lines[^1]} {string.Join(' ', words[next..])}";
+        for (var index = 0; index < lines.Count; index++)
+            lines[index] = EllipsizeToWidth(lines[index], width);
+        return lines;
     }
 
     private static (Vector2 UvMin, Vector2 UvMax) GetCoverUv(IDalamudTextureWrap texture, Vector2 targetSize)
@@ -1424,7 +1930,6 @@ internal sealed partial class CyberdeckWindow
     private void DrawDeckButtons(float width)
     {
         var uiScale = GetUiScale();
-        var updateStatus = getUpdateStatus();
         var venueManager = IsVenueManager();
         var networkTelemetry = venueManager
             ? $"{GetNetworkSignalCount():00} SIGNALS"
@@ -1483,16 +1988,13 @@ internal sealed partial class CyberdeckWindow
                 ImGui.SameLine();
         }
 
+        // The venue mod's state is on the row under the banner, so this tile no
+        // longer echoes it, and carries no updater badge to sit there unread.
         var settingsSize = pairBroadcastWithSettings || !useTwoColumns
             ? buttonSize
             : new Vector2(width, buttonHeight);
-        var settingsPosition = ImGui.GetCursorScreenPos();
-        if (DrawImageNavButton("Settings", "settings.png", settingsSize, GetSettingsTelemetry(updateStatus)))
+        if (DrawImageNavButton("Settings", "settings.png", settingsSize, $"DECK v{DeckVersion}"))
             SelectDeckView(DeckView.Settings);
-        if (updateStatus.IsBusy)
-            DrawTileActivityBadge(settingsPosition, settingsSize, GetUpdateStatusColor(updateStatus));
-        else if (badgeCounts.TryGetValue(DeckView.Settings, out var settingsCount) && settingsCount > 0)
-            DrawTileBadge(settingsPosition, settingsSize, settingsCount, badgeColors.GetValueOrDefault(DeckView.Settings, CyberdeckTheme.Palette.Amber));
     }
 
     private bool DrawImageNavButton(string label, string imageName, Vector2 size, string telemetry)
@@ -3608,10 +4110,11 @@ internal sealed partial class CyberdeckWindow
         var modDirectory = GetImportedModDirectory(mapping, penumbraAvailable);
         var updateStatus = getUpdateStatus();
 
+        // Details and preferences only. Installing, updating and repairing are on
+        // Home's venue mod row, and a failure brings its bar to this screen too.
         DrawSettingsGroupHeader("VENUE MOD");
         DrawUpdateOperationDetails(updateStatus, mapping.LastStatus);
-        ImGui.Spacing();
-        DrawUpdaterActions(updateStatus, modDirectory, penumbraAvailable);
+        DrawMutedWrapped("Install, update and repair the venue mod from the Home screen.");
         ImGui.Spacing();
 
         var automaticUpdates = config.FullAuto;
@@ -3624,7 +4127,7 @@ internal sealed partial class CyberdeckWindow
                 queueReconcile();
         }
         ImGui.EndDisabled();
-        DrawMutedWrapped("When disabled, updates are only installed after you press Update. A waiting update is still downloaded at login so the install is quick.");
+        DrawMutedWrapped("When disabled, updates are only installed after you press Update on the Home screen. A waiting update is still downloaded at login so the install is quick.");
 
         ImGui.Spacing();
         if (ImGui.SmallButton(showInstallationDetails ? "Hide Details" : "Show Details"))
@@ -4045,71 +4548,6 @@ internal sealed partial class CyberdeckWindow
             UpdateOperationPhase.Configuring or UpdateOperationPhase.Assigning => 3,
             _ => null,
         };
-
-    private void DrawUpdaterActions(UpdateUiSnapshot status, string? modDirectory, bool penumbraAvailable)
-    {
-        var availableVersion = status.AvailableVersion;
-        var needsInstall = modDirectory is null;
-        var primaryLabel = needsInstall
-            ? "Install"
-            : status.Operation == UpdateOperationKind.Assignment &&
-              status.Phase is UpdateOperationPhase.Error or UpdateOperationPhase.NeedsAttention
-                ? "Finish Setup"
-                : availableVersion is not null
-                    ? $"Update to v{availableVersion}"
-                    : status.Phase == UpdateOperationPhase.Error
-                        ? "Try Again"
-                        : "Check for Updates";
-        var actionsDisabled = status.IsBusy || !penumbraAvailable;
-        var availableWidth = ImGui.GetContentRegionAvail().X;
-
-        using (CyberdeckTheme.PushAccentButton())
-        {
-            if (CyberdeckWidgets.DrawActionButton(primaryLabel, actionsDisabled, new Vector2(availableWidth, 0)))
-            {
-                if (status.Operation == UpdateOperationKind.Assignment &&
-                    status.Phase is UpdateOperationPhase.Error or UpdateOperationPhase.NeedsAttention)
-                    assignAll();
-                else if (status.Operation == UpdateOperationKind.Repair && status.Phase == UpdateOperationPhase.Error)
-                    queueReconcileForce();
-                else if (!needsInstall &&
-                         availableVersion is null &&
-                         status.Phase != UpdateOperationPhase.Error)
-                    checkForUpdates();
-                else
-                    queueReconcile();
-            }
-        }
-
-        ImGui.Spacing();
-        if (CyberdeckWidgets.DrawActionButton(
-                "Repair Installation...",
-                actionsDisabled,
-                new Vector2(ImGui.GetContentRegionAvail().X, 0)))
-            ImGui.OpenPopup("confirm_reinstall");
-
-        if (ImGui.BeginPopup("confirm_reinstall"))
-        {
-            ImGui.TextColored(CyberdeckTheme.Palette.Amber, "Repair installation");
-            ImGui.TextWrapped("This downloads and installs the latest venue mod again. Use it when files are missing or the mod is not working correctly.");
-            ImGui.Spacing();
-            var popupSpacing = ImGui.GetStyle().ItemSpacing.X;
-            var popupButtonWidth = MathF.Max(100, (ImGui.GetContentRegionAvail().X - popupSpacing) / 2);
-            using (CyberdeckTheme.PushAccentButton())
-            {
-                if (CyberdeckWidgets.DrawActionButton("Repair", status.IsBusy, new Vector2(popupButtonWidth, 0)))
-                {
-                    queueReconcileForce();
-                    ImGui.CloseCurrentPopup();
-                }
-            }
-
-            ImGui.SameLine();
-            if (ImGui.Button("Cancel", new Vector2(popupButtonWidth, 0)))
-                ImGui.CloseCurrentPopup();
-            ImGui.EndPopup();
-        }
-    }
 
     private static void DrawSettingsGroupHeader(string label)
         => ImGui.TextColored(CyberdeckTheme.Palette.Cyan, label);
@@ -4655,47 +5093,9 @@ internal sealed partial class CyberdeckWindow
         badgeCounts.Clear();
         badgeColors.Clear();
 
-        try
-        {
-            var faults = 0;
-            var actions = 0;
-            var mapping = config.GetPrimaryMapping();
-            var penumbraAvailable = isPenumbraAvailable();
-            var updateStatus = getUpdateStatus();
-
-            if (!penumbraAvailable)
-                faults++;
-
-            if (penumbraAvailable)
-            {
-                var modDir = GetImportedModDirectory(mapping, penumbraAvailable);
-                if (modDir is null) actions++;
-
-                if (FindCollectionSafely(mapping.CollectionName) is null) actions++;
-            }
-
-            faults += InstallStatusItems.Count(s => s.Ok == false);
-            if (updateStatus.Phase == UpdateOperationPhase.Error)
-                faults++;
-            else if (updateStatus.Phase == UpdateOperationPhase.NeedsAttention)
-                actions++;
-            if (updateStatus.ReleaseAvailability == UpdateReleaseAvailability.UpdateAvailable)
-                actions++;
-
-            var count = faults + actions;
-            if (count > 0)
-            {
-                badgeCounts[DeckView.Settings] = count;
-                badgeColors[DeckView.Settings] = faults > 0
-                    ? CyberdeckTheme.Palette.Error
-                    : CyberdeckTheme.Palette.Amber;
-            }
-        }
-        catch
-        {
-            // Silently ignore badge computation failures
-        }
-
+        // Settings has no badge: the venue mod's state is on Home's row. The badge
+        // it had also counted a missing permanent Grid collection, which a guest on
+        // the managed temporary collection has for good, so it never cleared.
         if (config.NetworkAlertBadge && IsVenueManager())
         {
             try
@@ -4737,31 +5137,6 @@ internal sealed partial class CyberdeckWindow
             text);
     }
 
-    private void DrawTileActivityBadge(Vector2 tileStart, Vector2 tileSize, Vector4 color)
-    {
-        var uiScale = GetUiScale();
-        var radius = 12 * uiScale;
-        var center = new Vector2(
-            tileStart.X + tileSize.X - radius - (2 * uiScale),
-            tileStart.Y + radius + (2 * uiScale));
-        var drawList = ImGui.GetWindowDrawList();
-        drawList.AddCircleFilled(center, radius, ImGui.GetColorU32(CyberdeckTheme.Palette.Panel));
-        drawList.AddCircle(center, radius, ImGui.GetColorU32(CyberdeckTheme.WithAlpha(color, 0.72f)), 0, 1.5f * uiScale);
-
-        const int segments = 8;
-        var head = config.ReduceMotion ? 0 : (int)((float)ImGui.GetTime() * 7) % segments;
-        for (var index = 0; index < segments; index++)
-        {
-            var angle = ((MathF.PI * 2 * index) / segments) - (MathF.PI / 2);
-            var direction = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
-            var alpha = config.ReduceMotion || index == head ? 1.0f : 0.24f;
-            drawList.AddLine(
-                center + direction * (5 * uiScale),
-                center + direction * (9 * uiScale),
-                ImGui.GetColorU32(CyberdeckTheme.WithAlpha(color, alpha)),
-                MathF.Max(1.5f, 2 * uiScale));
-        }
-    }
 
     private enum DeckView
     {

@@ -969,14 +969,14 @@ public sealed class Plugin : IDalamudPlugin
                     var message = hasVersion && hasManagedMod
                         ? installAutomatically
                             ? $"Update available: v{latestAsset.Version} (installed v{mapping.LastAppliedVersion}). Automatic update queued."
-                            : $"Update available: v{latestAsset.Version} (installed v{mapping.LastAppliedVersion}). Press Update to install."
+                            : $"Update available: v{latestAsset.Version} (installed v{mapping.LastAppliedVersion}). Press Update on the deck's home screen to install it."
                         : hasVersion
                             ? installAutomatically
                                 ? $"The Grid mod v{latestAsset.Version} is available; the managed Penumbra mod is missing. Automatic restore queued."
-                                : $"The Grid mod v{latestAsset.Version} is available; the managed Penumbra mod is missing. Press Update to restore it."
+                                : $"The Grid mod v{latestAsset.Version} is available; the managed Penumbra mod is missing. Press Install on the deck's home screen to restore it."
                             : installAutomatically
                                 ? $"The Grid mod v{latestAsset.Version} is available (not installed). Automatic installation queued."
-                                : $"The Grid mod v{latestAsset.Version} is available (not installed). Press Update to install.";
+                                : $"The Grid mod v{latestAsset.Version} is available (not installed). Press Install on the deck's home screen to install it.";
                     updateUiState.Complete("UPDATE AVAILABLE", message);
                     queueAutomaticInstall = installAutomatically;
                     if (!installAutomatically && prefetchIfAvailable)
@@ -1063,7 +1063,7 @@ public sealed class Plugin : IDalamudPlugin
                 lifetime.Token).ConfigureAwait(false);
             CleanupCacheDirectory(cacheDirectory, download.Path);
             updateUiState.Complete("UPDATE READY", $"Release v{asset.Version} is downloaded. Press Update to install it.");
-            PluginService.Chat.Print($"The Grid mod v{asset.Version} is downloaded and ready. Press Update in the Cyberdeck to install it.", "TheGrid");
+            PluginService.Chat.Print($"The Grid mod v{asset.Version} is downloaded and ready. Press Update on the deck's home screen to install it.", "TheGrid");
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
         {
