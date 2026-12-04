@@ -1168,10 +1168,80 @@ public sealed class Plugin : IDalamudPlugin
 
         startupActionDone = true;
         TrySubscribePenumbraEvents();
+        // A repair of the deck's own past, not an update, so it runs in manual mode too.
+        ClearLeftoverMaleNpcAssignment();
         if (Config.FullAuto)
             QueueReconcile();
         else
             RunUpdateCheck(silent: true, prefetchIfAvailable: true);
+    }
+
+    /// <summary>
+    /// Takes back the Male Non-Player Characters assignment that the builds of
+    /// 26 May to 2 June 2026 put on the Grid collection.
+    ///
+    /// Those builds assigned the Grid collection to every male NPC, and the build
+    /// that stopped doing so never undid it. Penumbra keeps assignments across
+    /// restarts, so a player who ran one of them still has it, and the venue mod
+    /// reaches any male NPC wearing what it changes. Nothing is restored in its
+    /// place: those builds did not record what the type pointed at before, so it
+    /// is left unassigned and falls back to Penumbra's broader assignments.
+    ///
+    /// Only an assignment to a collection named like the Grid one is removed, and
+    /// only once. An assignment to anything else is the player's own choice, and
+    /// so is one to the Grid collection made after this has run.
+    /// </summary>
+    private void ClearLeftoverMaleNpcAssignment()
+    {
+        if (Config.MaleNpcAssignmentChecked)
+            return;
+
+        (Guid Id, string Name)? assigned;
+        try
+        {
+            assigned = penumbra.GetCollectionForType(PenumbraIpc.MaleNonPlayerCharacterAssignment);
+        }
+        catch (Exception ex)
+        {
+            PluginService.Log.Debug(ex, "Could not read Penumbra's Male Non-Player Characters assignment; it is checked again at the next login.");
+            return;
+        }
+
+        if (assigned is not { } collection ||
+            collection.Id == Guid.Empty ||
+            !CollectionNameMatcher.IsMatch(collection.Name, Config.GetPrimaryMapping().CollectionName))
+        {
+            Config.MaleNpcAssignmentChecked = true;
+            Config.Save();
+            return;
+        }
+
+        int errorCode;
+        try
+        {
+            errorCode = penumbra.ClearCollectionForType(PenumbraIpc.MaleNonPlayerCharacterAssignment).ErrorCode;
+        }
+        catch (Exception ex)
+        {
+            PluginService.Log.Warning(ex, "Could not remove the Male Non-Player Characters assignment to '{Collection}'; it is tried again at the next login.", collection.Name);
+            return;
+        }
+
+        if (!IsSuccess(errorCode))
+        {
+            PluginService.Log.Warning(
+                "Penumbra refused to remove the Male Non-Player Characters assignment to '{Collection}' (code {Code}); it is tried again at the next login.",
+                collection.Name,
+                errorCode);
+            return;
+        }
+
+        Config.MaleNpcAssignmentChecked = true;
+        Config.Save();
+        PluginService.Log.Information("Removed the leftover Male Non-Player Characters assignment to '{Collection}'.", collection.Name);
+        PluginService.Chat.Print(
+            $"Removed an old Penumbra assignment an earlier deck made: Male Non-Player Characters no longer use the '{collection.Name}' collection. NPCs already on screen catch up after the next zone change.",
+            "TheGrid");
     }
 
     private void QueueReconcile(bool forceDownload = false, bool announce = false)

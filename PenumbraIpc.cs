@@ -244,10 +244,7 @@ internal sealed class PenumbraIpc
     {
         try
         {
-            var assigned = pluginInterface
-                .GetIpcSubscriber<byte, (Guid Id, string Name)?>("Penumbra.GetCollection")
-                .InvokeFunc(BaseCollectionAssignment);
-
+            var assigned = GetCollectionForType(BaseCollectionAssignment);
             return assigned is { } collection && collection.Id != Guid.Empty ? collection : null;
         }
         catch (Exception exception)
@@ -389,8 +386,33 @@ internal sealed class PenumbraIpc
         collections.Add(collection);
     }
 
+    /// <summary>
+    /// The collection assigned to one of Penumbra's collection types, such as
+    /// Base or Male Non-Player Characters. Null when the type has no assignment;
+    /// the empty collection comes back with the empty GUID. Throws when Penumbra
+    /// cannot be asked.
+    /// </summary>
+    public (Guid Id, string Name)? GetCollectionForType(byte collectionType)
+        => pluginInterface
+            .GetIpcSubscriber<byte, (Guid Id, string Name)?>("Penumbra.GetCollection")
+            .InvokeFunc(collectionType);
+
+    /// <summary>
+    /// Removes a collection type's assignment, so the type falls back to the
+    /// assignments above it. Penumbra refuses for Base, Interface and Current,
+    /// which can be changed but never left unassigned. Penumbra registers this
+    /// call as "Penumbra.SetCollection", without the .V5 some of its others carry.
+    /// </summary>
+    public (int ErrorCode, (Guid Id, string Name)? OldCollection) ClearCollectionForType(byte collectionType)
+        => pluginInterface
+            .GetIpcSubscriber<byte, Guid?, bool, bool, (int ErrorCode, (Guid Id, string Name)? OldCollection)>("Penumbra.SetCollection")
+            .InvokeFunc(collectionType, null, false, true);
+
     private const int RedrawTypeRedraw = 0;
 
     /// <summary>ApiCollectionType.Default — what Penumbra's Collections tab labels "Base".</summary>
     private const byte BaseCollectionAssignment = 0xE0;
+
+    /// <summary>ApiCollectionType.MaleNonPlayerCharacter — "Male Non-Player Characters" under Penumbra's assignments.</summary>
+    public const byte MaleNonPlayerCharacterAssignment = 3;
 }

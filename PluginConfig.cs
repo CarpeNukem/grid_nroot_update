@@ -113,6 +113,14 @@ public sealed class PluginConfig : IPluginConfiguration
     /// </summary>
     public List<string> ProtectedModDirectories { get; set; } = [];
 
+    /// <summary>
+    /// Whether Penumbra's Male Non-Player Characters assignment has been looked at
+    /// for the Grid collection that the builds of 26 May to 2 June 2026 put there.
+    /// Set once it is known to be clear, so a later assignment of the player's own
+    /// is never touched; see Plugin.ClearLeftoverMaleNpcAssignment.
+    /// </summary>
+    public bool MaleNpcAssignmentChecked { get; set; }
+
     public bool IsProtectedMod(string? modDirectory)
         => !string.IsNullOrEmpty(modDirectory) &&
            ProtectedModDirectories.Contains(modDirectory, StringComparer.OrdinalIgnoreCase);
