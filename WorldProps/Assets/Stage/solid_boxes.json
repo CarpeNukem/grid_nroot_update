@@ -1,0 +1,230 @@
+{
+ "note": "oriented boxes: centre in the house frame; size along the model's own x / y / z; turn by yaw about +Y (forward = (sin yaw, 0, cos yaw)), as placements.json",
+ "boxes": [
+  {
+   "id": "RIG_PA1",
+   "model": "truss_outrigger.mdl",
+   "centre": [
+    5.502,
+    29.785,
+    -2.717
+   ],
+   "size": [
+    0.433,
+    1.11,
+    0.874
+   ],
+   "yaw": -2.3562
+  },
+  {
+   "id": "PA1",
+   "model": "pa_array.mdl",
+   "centre": [
+    5.349,
+    28.666,
+    -2.851
+   ],
+   "size": [
+    1.16,
+    2.069,
+    0.745
+   ],
+   "yaw": -2.3562
+  },
+  {
+   "id": "RIG_PA2",
+   "model": "truss_outrigger.mdl",
+   "centre": [
+    5.483,
+    29.785,
+    6.698
+   ],
+   "size": [
+    0.433,
+    1.11,
+    0.874
+   ],
+   "yaw": -0.7854
+  },
+  {
+   "id": "PA2",
+   "model": "pa_array.mdl",
+   "centre": [
+    5.349,
+    28.666,
+    6.851
+   ],
+   "size": [
+    1.16,
+    2.069,
+    0.745
+   ],
+   "yaw": -0.7854
+  },
+  {
+   "id": "RIG_PA3",
+   "model": "truss_outrigger.mdl",
+   "centre": [
+    13.717,
+    29.785,
+    -2.698
+   ],
+   "size": [
+    0.433,
+    1.11,
+    0.874
+   ],
+   "yaw": 2.3562
+  },
+  {
+   "id": "PA3",
+   "model": "pa_array.mdl",
+   "centre": [
+    13.851,
+    28.666,
+    -2.851
+   ],
+   "size": [
+    1.16,
+    2.069,
+    0.745
+   ],
+   "yaw": 2.3562
+  },
+  {
+   "id": "RIG_PA4",
+   "model": "truss_outrigger.mdl",
+   "centre": [
+    13.698,
+    29.785,
+    6.717
+   ],
+   "size": [
+    0.433,
+    1.11,
+    0.874
+   ],
+   "yaw": 0.7854
+  },
+  {
+   "id": "PA4",
+   "model": "pa_array.mdl",
+   "centre": [
+    13.851,
+    28.666,
+    6.851
+   ],
+   "size": [
+    1.16,
+    2.069,
+    0.745
+   ],
+   "yaw": 0.7854
+  },
+  {
+   "id": "SUB1",
+   "model": "sub.mdl",
+   "centre": [
+    5.434,
+    26.188,
+    -0.9
+   ],
+   "size": [
+    1.208,
+    0.635,
+    0.882
+   ],
+   "yaw": -1.5708
+  },
+  {
+   "id": "SUB2",
+   "model": "sub.mdl",
+   "centre": [
+    5.434,
+    26.188,
+    4.9
+   ],
+   "size": [
+    1.208,
+    0.635,
+    0.882
+   ],
+   "yaw": -1.5708
+  },
+  {
+   "id": "WALL1",
+   "model": "speaker_wall_outer.mdl",
+   "centre": [
+    14.11,
+    27.567,
+    -0.3
+   ],
+   "size": [
+    0.998,
+    3.383,
+    0.627
+   ],
+   "yaw": -1.5708
+  },
+  {
+   "id": "WALL2",
+   "model": "speaker_wall_inner.mdl",
+   "centre": [
+    14.11,
+    27.756,
+    0.7
+   ],
+   "size": [
+    0.998,
+    3.763,
+    0.627
+   ],
+   "yaw": -1.5708
+  },
+  {
+   "id": "WALL3",
+   "model": "speaker_wall_centre.mdl",
+   "centre": [
+    14.11,
+    27.916,
+    2.0
+   ],
+   "size": [
+    1.598,
+    4.083,
+    0.627
+   ],
+   "yaw": -1.5708
+  },
+  {
+   "id": "WALL4",
+   "model": "speaker_wall_inner.mdl",
+   "centre": [
+    14.11,
+    27.756,
+    3.3
+   ],
+   "size": [
+    0.998,
+    3.763,
+    0.627
+   ],
+   "yaw": -1.5708
+  },
+  {
+   "id": "WALL5",
+   "model": "speaker_wall_outer.mdl",
+   "centre": [
+    14.11,
+    27.567,
+    4.3
+   ],
+   "size": [
+    0.998,
+    3.383,
+    0.627
+   ],
+   "yaw": -1.5708
+  }
+ ]
+}

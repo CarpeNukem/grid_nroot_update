@@ -1,0 +1,2955 @@
+{
+  "header": {
+    "frame": "house frame of the Mist large house (territory 1376, Light Raiden Mist W29 P2): yalms, \u002By up, north = -z; mannequin-local = house - (0, 7, -20)",
+    "yaw": "rotation about \u002By, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw): forward = (sin yaw, 0, cos yaw); -pi/2 faces west",
+    "folder": "bgcommon/hou/indoor/general/0453",
+    "prefix": "grid_truss4_",
+    "material": "bgcommon/hou/indoor/general/0453/material/grid_truss4_truss.mtrl",
+    "textures": [
+      "grid_truss4_truss_d",
+      "grid_truss4_flat_n",
+      "grid_truss4_truss_s"
+    ],
+    "wall_material": "bgcommon/hou/indoor/general/0453/material/grid_truss4_wall.mtrl",
+    "wall_textures": [
+      "grid_truss4_wall_d",
+      "grid_truss4_flat_n",
+      "grid_truss4_wall_s"
+    ],
+    "stage_top": 25.87,
+    "bottom_chord_underside": 29.87,
+    "truss_top": 30.37,
+    "chord_radius": 0.025,
+    "chord_off_centre_line": 0.225,
+    "centre_lines": {
+      "x_front": 6,
+      "x_back": 13.2,
+      "z_north": -2.2,
+      "z_south": 6.2
+    },
+    "dj": [
+      6.92,
+      25.87,
+      2.01
+    ],
+    "dj_facing": [
+      -1,
+      -0,
+      -0
+    ]
+  },
+  "moving_heads": [
+    {
+      "id": "MH1",
+      "kind": "moving_head",
+      "on": "the west (front) span\u0027s outer bottom chord, its underside",
+      "position": [
+        5.775,
+        29.87,
+        -1.15
+      ],
+      "position_mannequin_local": [
+        5.775,
+        22.87,
+        18.85
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "note": "position = the chord\u0027s underside, where MovingHeadModel\u0027s base (origin at its clamp) sits"
+    },
+    {
+      "id": "MH2",
+      "kind": "moving_head",
+      "on": "the west (front) span\u0027s outer bottom chord, its underside",
+      "position": [
+        5.775,
+        29.87,
+        0.95
+      ],
+      "position_mannequin_local": [
+        5.775,
+        22.87,
+        20.95
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "note": "position = the chord\u0027s underside, where MovingHeadModel\u0027s base (origin at its clamp) sits"
+    },
+    {
+      "id": "MH3",
+      "kind": "moving_head",
+      "on": "the west (front) span\u0027s outer bottom chord, its underside",
+      "position": [
+        5.775,
+        29.87,
+        3.05
+      ],
+      "position_mannequin_local": [
+        5.775,
+        22.87,
+        23.05
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "note": "position = the chord\u0027s underside, where MovingHeadModel\u0027s base (origin at its clamp) sits"
+    },
+    {
+      "id": "MH4",
+      "kind": "moving_head",
+      "on": "the west (front) span\u0027s outer bottom chord, its underside",
+      "position": [
+        5.775,
+        29.87,
+        5.15
+      ],
+      "position_mannequin_local": [
+        5.775,
+        22.87,
+        25.15
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "note": "position = the chord\u0027s underside, where MovingHeadModel\u0027s base (origin at its clamp) sits"
+    },
+    {
+      "id": "MH5",
+      "kind": "moving_head",
+      "on": "the east (back) span\u0027s outer bottom chord, its underside",
+      "position": [
+        13.425,
+        29.87,
+        0.1
+      ],
+      "position_mannequin_local": [
+        13.425,
+        22.87,
+        20.1
+      ],
+      "yaw": 1.5708,
+      "forward": [
+        1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "note": "position = the chord\u0027s underside, where MovingHeadModel\u0027s base (origin at its clamp) sits"
+    },
+    {
+      "id": "MH6",
+      "kind": "moving_head",
+      "on": "the east (back) span\u0027s outer bottom chord, its underside",
+      "position": [
+        13.425,
+        29.87,
+        3.9
+      ],
+      "position_mannequin_local": [
+        13.425,
+        22.87,
+        23.9
+      ],
+      "yaw": 1.5708,
+      "forward": [
+        1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "note": "position = the chord\u0027s underside, where MovingHeadModel\u0027s base (origin at its clamp) sits"
+    },
+    {
+      "id": "MH7",
+      "kind": "moving_head",
+      "on": "the north span\u0027s outer bottom chord, its underside",
+      "position": [
+        10.8,
+        29.87,
+        -2.425
+      ],
+      "position_mannequin_local": [
+        10.8,
+        22.87,
+        17.575
+      ],
+      "yaw": -3.14159,
+      "forward": [
+        0,
+        0,
+        -1
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "note": "position = the chord\u0027s underside, where MovingHeadModel\u0027s base (origin at its clamp) sits"
+    },
+    {
+      "id": "MH8",
+      "kind": "moving_head",
+      "on": "the south span\u0027s outer bottom chord, its underside",
+      "position": [
+        10.8,
+        29.87,
+        6.425
+      ],
+      "position_mannequin_local": [
+        10.8,
+        22.87,
+        26.425
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "note": "position = the chord\u0027s underside, where MovingHeadModel\u0027s base (origin at its clamp) sits"
+    }
+  ],
+  "lasers": [
+    {
+      "id": "LZ1",
+      "kind": "laser",
+      "on": "the west (front) span\u0027s outer bottom chord, its underside",
+      "position": [
+        5.775,
+        29.87,
+        2
+      ],
+      "position_mannequin_local": [
+        5.775,
+        22.87,
+        22
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "aperture": [
+        5.5992,
+        29.6529,
+        2
+      ],
+      "resting_direction": [
+        -0.96593,
+        -0.25882,
+        0
+      ]
+    },
+    {
+      "id": "LZ2",
+      "kind": "laser",
+      "on": "the east (back) span\u0027s outer bottom chord, its underside",
+      "position": [
+        13.425,
+        29.87,
+        2
+      ],
+      "position_mannequin_local": [
+        13.425,
+        22.87,
+        22
+      ],
+      "yaw": 1.5708,
+      "forward": [
+        1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "aperture": [
+        13.6008,
+        29.6529,
+        2
+      ],
+      "resting_direction": [
+        0.96593,
+        -0.25882,
+        0
+      ]
+    },
+    {
+      "id": "LZ3",
+      "kind": "laser",
+      "on": "the north span\u0027s outer bottom chord, its underside",
+      "position": [
+        8.4,
+        29.87,
+        -2.425
+      ],
+      "position_mannequin_local": [
+        8.4,
+        22.87,
+        17.575
+      ],
+      "yaw": -3.14159,
+      "forward": [
+        0,
+        0,
+        -1
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "aperture": [
+        8.4,
+        29.6529,
+        -2.6008
+      ],
+      "resting_direction": [
+        0,
+        -0.25882,
+        -0.96593
+      ]
+    },
+    {
+      "id": "LZ4",
+      "kind": "laser",
+      "on": "the south span\u0027s outer bottom chord, its underside",
+      "position": [
+        8.4,
+        29.87,
+        6.425
+      ],
+      "position_mannequin_local": [
+        8.4,
+        22.87,
+        26.425
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "hang_direction": [
+        -0,
+        -1,
+        -0
+      ],
+      "aperture": [
+        8.4,
+        29.6529,
+        6.6008
+      ],
+      "resting_direction": [
+        0,
+        -0.25882,
+        0.96593
+      ]
+    }
+  ],
+  "speaker_arrays": [
+    {
+      "id": "PA1",
+      "kind": "speaker_array",
+      "on": "hung from tower T_NW\u0027s outrigger, 1.05 out along its diagonal",
+      "position": [
+        5.25754,
+        29.7,
+        -2.94246
+      ],
+      "position_mannequin_local": [
+        5.25754,
+        22.7,
+        17.05754
+      ],
+      "yaw": -2.35619,
+      "forward": [
+        -0.70711,
+        0,
+        -0.70711
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "facing": [
+        -0.70711,
+        0,
+        -0.70711
+      ],
+      "aim_middle": [
+        -0.70023,
+        -0.13917,
+        -0.70023
+      ],
+      "note": "position = the pick (the shackle\u0027s top); the cabinets hang below it, the J curling down"
+    },
+    {
+      "id": "PA2",
+      "kind": "speaker_array",
+      "on": "hung from tower T_SW\u0027s outrigger, 1.05 out along its diagonal",
+      "position": [
+        5.25754,
+        29.7,
+        6.94246
+      ],
+      "position_mannequin_local": [
+        5.25754,
+        22.7,
+        26.94246
+      ],
+      "yaw": -0.7854,
+      "forward": [
+        -0.70711,
+        0,
+        0.70711
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "facing": [
+        -0.70711,
+        0,
+        0.70711
+      ],
+      "aim_middle": [
+        -0.70023,
+        -0.13917,
+        0.70023
+      ],
+      "note": "position = the pick (the shackle\u0027s top); the cabinets hang below it, the J curling down"
+    },
+    {
+      "id": "PA3",
+      "kind": "speaker_array",
+      "on": "hung from tower T_NE\u0027s outrigger, 1.05 out along its diagonal",
+      "position": [
+        13.94246,
+        29.7,
+        -2.94246
+      ],
+      "position_mannequin_local": [
+        13.94246,
+        22.7,
+        17.05754
+      ],
+      "yaw": 2.35619,
+      "forward": [
+        0.70711,
+        0,
+        -0.70711
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "facing": [
+        0.70711,
+        0,
+        -0.70711
+      ],
+      "aim_middle": [
+        0.70023,
+        -0.13917,
+        -0.70023
+      ],
+      "note": "position = the pick (the shackle\u0027s top); the cabinets hang below it, the J curling down"
+    },
+    {
+      "id": "PA4",
+      "kind": "speaker_array",
+      "on": "hung from tower T_SE\u0027s outrigger, 1.05 out along its diagonal",
+      "position": [
+        13.94246,
+        29.7,
+        6.94246
+      ],
+      "position_mannequin_local": [
+        13.94246,
+        22.7,
+        26.94246
+      ],
+      "yaw": 0.7854,
+      "forward": [
+        0.70711,
+        0,
+        0.70711
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "facing": [
+        0.70711,
+        0,
+        0.70711
+      ],
+      "aim_middle": [
+        0.70023,
+        -0.13917,
+        0.70023
+      ],
+      "note": "position = the pick (the shackle\u0027s top); the cabinets hang below it, the J curling down"
+    }
+  ],
+  "subs": [
+    {
+      "id": "SUB1",
+      "kind": "sub",
+      "on": "standing on the stage top",
+      "position": [
+        5.45,
+        25.87,
+        -0.9
+      ],
+      "position_mannequin_local": [
+        5.45,
+        18.87,
+        19.1
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "facing": [
+        -1,
+        0,
+        -0
+      ],
+      "drivers": [
+        {
+          "kind": "sub_18",
+          "middle": [
+            5.043,
+            26.195,
+            -1.18
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.26017
+        },
+        {
+          "kind": "sub_18",
+          "middle": [
+            5.043,
+            26.195,
+            -0.62
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.26017
+        }
+      ],
+      "cabinets": [
+        {
+          "kind": "StageSub",
+          "middle": [
+            5.025,
+            26.195,
+            -0.9
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 1.2,
+          "height": 0.62,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        }
+      ],
+      "note": "position = the middle of its underside. A driver\u0027s middle is on its baffle; its surround reaches radius, its steel flange flange_radius, and the baffle is free to free_radius (a square tile). Its cone (cone_model, origin at the middle, facing as the driver) pumps out along facing by at most travel. stage_ring\u0027s scale = ring_radius (its core over the flange); stage_ripple grows from ring_radius to ripple_radius. A cabinet\u0027s front: middle = the middle of its front frame\u0027s face, across and up its sides\u0027 directions. The frame runs frame in from every edge round the recessed baffle; steel corner caps corner square stand proud of it. Draw at least draw_out (0.006) in front."
+    },
+    {
+      "id": "SUB2",
+      "kind": "sub",
+      "on": "standing on the stage top",
+      "position": [
+        5.45,
+        25.87,
+        4.9
+      ],
+      "position_mannequin_local": [
+        5.45,
+        18.87,
+        24.9
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "facing": [
+        -1,
+        0,
+        -0
+      ],
+      "drivers": [
+        {
+          "kind": "sub_18",
+          "middle": [
+            5.043,
+            26.195,
+            4.62
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.26017
+        },
+        {
+          "kind": "sub_18",
+          "middle": [
+            5.043,
+            26.195,
+            5.18
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.26017
+        }
+      ],
+      "cabinets": [
+        {
+          "kind": "StageSub",
+          "middle": [
+            5.025,
+            26.195,
+            4.9
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 1.2,
+          "height": 0.62,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        }
+      ],
+      "note": "position = the middle of its underside. A driver\u0027s middle is on its baffle; its surround reaches radius, its steel flange flange_radius, and the baffle is free to free_radius (a square tile). Its cone (cone_model, origin at the middle, facing as the driver) pumps out along facing by at most travel. stage_ring\u0027s scale = ring_radius (its core over the flange); stage_ripple grows from ring_radius to ripple_radius. A cabinet\u0027s front: middle = the middle of its front frame\u0027s face, across and up its sides\u0027 directions. The frame runs frame in from every edge round the recessed baffle; steel corner caps corner square stand proud of it. Draw at least draw_out (0.006) in front."
+    }
+  ],
+  "speaker_walls": [
+    {
+      "id": "WALL1",
+      "kind": "speaker_wall",
+      "on": "standing on the stage top behind the DJ, in the back screen\u0027s place",
+      "position": [
+        14.11,
+        27.565,
+        -0.3
+      ],
+      "position_mannequin_local": [
+        14.11,
+        20.565,
+        19.7
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "facing": [
+        -1,
+        0,
+        -0
+      ],
+      "model": "speaker_wall_outer.mdl",
+      "size": [
+        0.992,
+        3.38,
+        0.62
+      ],
+      "underside_middle": [
+        14.11,
+        25.875,
+        -0.3
+      ],
+      "face": {
+        "middle": [
+          13.8,
+          27.565,
+          -0.3
+        ],
+        "facing": [
+          -1,
+          0,
+          -0
+        ],
+        "width": 0.992,
+        "height": 3.38
+      },
+      "drivers": [
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.245,
+            -0.3
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.945,
+            -0.3
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "mid_12",
+          "middle": [
+            13.818,
+            27.635,
+            -0.535
+          ],
+          "radius": 0.152,
+          "flange_radius": 0.168,
+          "free_radius": 0.18,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_12.mdl",
+          "travel": 0.023,
+          "ring_radius": 0.16,
+          "ripple_radius": 0.2432
+        },
+        {
+          "kind": "mid_12",
+          "middle": [
+            13.818,
+            27.635,
+            -0.065
+          ],
+          "radius": 0.152,
+          "flange_radius": 0.168,
+          "free_radius": 0.18,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_12.mdl",
+          "travel": 0.023,
+          "ring_radius": 0.16,
+          "ripple_radius": 0.2432
+        },
+        {
+          "kind": "mid_10",
+          "middle": [
+            13.818,
+            28.555,
+            -0.535
+          ],
+          "radius": 0.127,
+          "flange_radius": 0.143,
+          "free_radius": 0.155,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_10.mdl",
+          "travel": 0.019,
+          "ring_radius": 0.135,
+          "ripple_radius": 0.2032
+        },
+        {
+          "kind": "mid_10",
+          "middle": [
+            13.818,
+            28.555,
+            -0.065
+          ],
+          "radius": 0.127,
+          "flange_radius": 0.143,
+          "free_radius": 0.155,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_10.mdl",
+          "travel": 0.019,
+          "ring_radius": 0.135,
+          "ripple_radius": 0.2032
+        }
+      ],
+      "cabinets": [
+        {
+          "kind": "Sub18",
+          "middle": [
+            13.8,
+            26.245,
+            -0.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Sub18",
+          "middle": [
+            13.8,
+            26.945,
+            -0.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "TwoWay12",
+          "middle": [
+            13.8,
+            27.775,
+            -0.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.96,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Twin10",
+          "middle": [
+            13.8,
+            28.555,
+            -0.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.6,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "WideHorn",
+          "middle": [
+            13.8,
+            29.055,
+            -0.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.4,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        }
+      ],
+      "horns": [
+        {
+          "kind": "TwoWay12",
+          "mouth": [
+            13.818,
+            28.035,
+            -0.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.8,
+          "height": 0.26,
+          "depth": 0.22,
+          "throat_width": 0.05,
+          "throat_height": 0.04,
+          "flare_power": 2,
+          "flange": 0.015,
+          "flange_proud": 0.003,
+          "effect": "vfx/gridstage/stage_horn_twoway12.avfx"
+        },
+        {
+          "kind": "WideHorn",
+          "mouth": [
+            13.818,
+            29.055,
+            -0.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.84,
+          "height": 0.27,
+          "depth": 0.22,
+          "throat_width": 0.05,
+          "throat_height": 0.04,
+          "flare_power": 2,
+          "flange": 0.015,
+          "flange_proud": 0.003,
+          "effect": "vfx/gridstage/stage_horn_widehorn.avfx"
+        }
+      ],
+      "box": {
+        "centre": [
+          14.11,
+          27.565,
+          -0.3
+        ],
+        "size": [
+          0.992,
+          3.38,
+          0.62
+        ],
+        "yaw": -1.5708
+      },
+      "note": "position = the middle of the stack (its box\u0027s centre). A driver\u0027s middle is on its baffle; its surround reaches radius, its steel flange flange_radius, and the baffle is free to free_radius (a square tile). Its cone (cone_model, origin at the middle, facing as the driver) pumps out along facing by at most travel. stage_ring\u0027s scale = ring_radius (its core over the flange); stage_ripple grows from ring_radius to ripple_radius. Draw at least draw_out (0.006) in front of a baffle or the LED panel. face = the front\u0027s middle, for the waves. A cabinet\u0027s front: middle = the middle of its front frame\u0027s face, across and up its sides\u0027 directions. The frame runs frame in from every edge round the recessed baffle; steel corner caps corner square stand proud of it. Draw at least draw_out (0.006) in front. A horn: mouth = the middle of its mouth on the baffle, width x height, across and up its sides\u0027 directions; it runs depth back along -facing to a throat throat_width x throat_height; at s of the way from the throat (0) to the mouth (1), s linear in depth, its width and height are throat \u002B (mouth - throat) s^flare_power. Its flange runs flange round the mouth, flange_proud in front. Its light: effect, placed at mouth and turned as the stack (its \u002Bz along facing), scale 1."
+    },
+    {
+      "id": "WALL2",
+      "kind": "speaker_wall",
+      "on": "standing on the stage top behind the DJ, in the back screen\u0027s place",
+      "position": [
+        14.11,
+        27.755,
+        0.7
+      ],
+      "position_mannequin_local": [
+        14.11,
+        20.755,
+        20.7
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "facing": [
+        -1,
+        0,
+        -0
+      ],
+      "model": "speaker_wall_inner.mdl",
+      "size": [
+        0.992,
+        3.76,
+        0.62
+      ],
+      "underside_middle": [
+        14.11,
+        25.875,
+        0.7
+      ],
+      "face": {
+        "middle": [
+          13.8,
+          27.755,
+          0.7
+        ],
+        "facing": [
+          -1,
+          0,
+          -0
+        ],
+        "width": 0.992,
+        "height": 3.76
+      },
+      "drivers": [
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.245,
+            0.7
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.945,
+            0.7
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "woofer_15",
+          "middle": [
+            13.818,
+            27.655,
+            0.7
+          ],
+          "radius": 0.19,
+          "flange_radius": 0.206,
+          "free_radius": 0.22,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_woofer_15.mdl",
+          "travel": 0.0285,
+          "ring_radius": 0.198,
+          "ripple_radius": 0.304
+        },
+        {
+          "kind": "mid_8",
+          "middle": [
+            13.818,
+            28.615,
+            0.39
+          ],
+          "radius": 0.101,
+          "flange_radius": 0.117,
+          "free_radius": 0.13,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_8.mdl",
+          "travel": 0.015,
+          "ring_radius": 0.109,
+          "ripple_radius": 0.15932
+        },
+        {
+          "kind": "mid_8",
+          "middle": [
+            13.818,
+            28.615,
+            0.7
+          ],
+          "radius": 0.101,
+          "flange_radius": 0.117,
+          "free_radius": 0.13,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_8.mdl",
+          "travel": 0.015,
+          "ring_radius": 0.109,
+          "ripple_radius": 0.15932
+        },
+        {
+          "kind": "mid_8",
+          "middle": [
+            13.818,
+            28.615,
+            1.01
+          ],
+          "radius": 0.101,
+          "flange_radius": 0.117,
+          "free_radius": 0.13,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_8.mdl",
+          "travel": 0.015,
+          "ring_radius": 0.109,
+          "ripple_radius": 0.15932
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.155,
+            0.41
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.155,
+            0.7
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.155,
+            0.99
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.415,
+            0.41
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.415,
+            0.7
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.415,
+            0.99
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        }
+      ],
+      "cabinets": [
+        {
+          "kind": "Sub18",
+          "middle": [
+            13.8,
+            26.245,
+            0.7
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Sub18",
+          "middle": [
+            13.8,
+            26.945,
+            0.7
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "TwoWay15",
+          "middle": [
+            13.8,
+            27.795,
+            0.7
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 1,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Triple8",
+          "middle": [
+            13.8,
+            28.615,
+            0.7
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.64,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Six5",
+          "middle": [
+            13.8,
+            29.285,
+            0.7
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        }
+      ],
+      "horns": [
+        {
+          "kind": "TwoWay15",
+          "mouth": [
+            13.818,
+            28.075,
+            0.7
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.74,
+          "height": 0.24,
+          "depth": 0.22,
+          "throat_width": 0.05,
+          "throat_height": 0.04,
+          "flare_power": 2,
+          "flange": 0.015,
+          "flange_proud": 0.003,
+          "effect": "vfx/gridstage/stage_horn_twoway15.avfx"
+        }
+      ],
+      "box": {
+        "centre": [
+          14.11,
+          27.755,
+          0.7
+        ],
+        "size": [
+          0.992,
+          3.76,
+          0.62
+        ],
+        "yaw": -1.5708
+      },
+      "note": "position = the middle of the stack (its box\u0027s centre). A driver\u0027s middle is on its baffle; its surround reaches radius, its steel flange flange_radius, and the baffle is free to free_radius (a square tile). Its cone (cone_model, origin at the middle, facing as the driver) pumps out along facing by at most travel. stage_ring\u0027s scale = ring_radius (its core over the flange); stage_ripple grows from ring_radius to ripple_radius. Draw at least draw_out (0.006) in front of a baffle or the LED panel. face = the front\u0027s middle, for the waves. A cabinet\u0027s front: middle = the middle of its front frame\u0027s face, across and up its sides\u0027 directions. The frame runs frame in from every edge round the recessed baffle; steel corner caps corner square stand proud of it. Draw at least draw_out (0.006) in front. A horn: mouth = the middle of its mouth on the baffle, width x height, across and up its sides\u0027 directions; it runs depth back along -facing to a throat throat_width x throat_height; at s of the way from the throat (0) to the mouth (1), s linear in depth, its width and height are throat \u002B (mouth - throat) s^flare_power. Its flange runs flange round the mouth, flange_proud in front. Its light: effect, placed at mouth and turned as the stack (its \u002Bz along facing), scale 1."
+    },
+    {
+      "id": "WALL3",
+      "kind": "speaker_wall",
+      "on": "standing on the stage top behind the DJ, in the back screen\u0027s place",
+      "position": [
+        14.11,
+        27.915,
+        2
+      ],
+      "position_mannequin_local": [
+        14.11,
+        20.915,
+        22
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "facing": [
+        -1,
+        0,
+        -0
+      ],
+      "model": "speaker_wall_centre.mdl",
+      "size": [
+        1.592,
+        4.08,
+        0.62
+      ],
+      "underside_middle": [
+        14.11,
+        25.875,
+        2
+      ],
+      "face": {
+        "middle": [
+          13.8,
+          27.915,
+          2
+        ],
+        "facing": [
+          -1,
+          0,
+          -0
+        ],
+        "width": 1.592,
+        "height": 4.08
+      },
+      "drivers": [
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.245,
+            1.6
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.245,
+            2.4
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.945,
+            1.6
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.945,
+            2.4
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "mid_6",
+          "middle": [
+            13.818,
+            27.515,
+            1.4
+          ],
+          "radius": 0.082,
+          "flange_radius": 0.098,
+          "free_radius": 0.12,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_6.mdl",
+          "travel": 0.012,
+          "ring_radius": 0.09,
+          "ripple_radius": 0.1312
+        },
+        {
+          "kind": "mid_6",
+          "middle": [
+            13.818,
+            27.515,
+            1.7
+          ],
+          "radius": 0.082,
+          "flange_radius": 0.098,
+          "free_radius": 0.12,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_6.mdl",
+          "travel": 0.012,
+          "ring_radius": 0.09,
+          "ripple_radius": 0.1312
+        },
+        {
+          "kind": "mid_6",
+          "middle": [
+            13.818,
+            27.515,
+            2
+          ],
+          "radius": 0.082,
+          "flange_radius": 0.098,
+          "free_radius": 0.12,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_6.mdl",
+          "travel": 0.012,
+          "ring_radius": 0.09,
+          "ripple_radius": 0.1312
+        },
+        {
+          "kind": "mid_6",
+          "middle": [
+            13.818,
+            27.515,
+            2.3
+          ],
+          "radius": 0.082,
+          "flange_radius": 0.098,
+          "free_radius": 0.12,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_6.mdl",
+          "travel": 0.012,
+          "ring_radius": 0.09,
+          "ripple_radius": 0.1312
+        },
+        {
+          "kind": "mid_6",
+          "middle": [
+            13.818,
+            27.515,
+            2.6
+          ],
+          "radius": 0.082,
+          "flange_radius": 0.098,
+          "free_radius": 0.12,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_6.mdl",
+          "travel": 0.012,
+          "ring_radius": 0.09,
+          "ripple_radius": 0.1312
+        }
+      ],
+      "cabinets": [
+        {
+          "kind": "Sub18Twin",
+          "middle": [
+            13.8,
+            26.245,
+            2
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 1.592,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Sub18Twin",
+          "middle": [
+            13.8,
+            26.945,
+            2
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 1.592,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Bar6",
+          "middle": [
+            13.8,
+            27.515,
+            2
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 1.592,
+          "height": 0.44,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Led",
+          "middle": [
+            13.8,
+            28.845,
+            2
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 1.592,
+          "height": 2.22,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        }
+      ],
+      "horns": [],
+      "box": {
+        "centre": [
+          14.11,
+          27.915,
+          2
+        ],
+        "size": [
+          1.592,
+          4.08,
+          0.62
+        ],
+        "yaw": -1.5708
+      },
+      "led_panel": {
+        "middle": [
+          13.818,
+          28.845,
+          2
+        ],
+        "across": [
+          0,
+          0,
+          1
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "facing": [
+          -1,
+          0,
+          -0
+        ],
+        "width": 1.488,
+        "height": 2.0925,
+        "columns": 32,
+        "rows": 45,
+        "pitch": 0.0465,
+        "draw_out": 0.006
+      },
+      "note": "position = the middle of the stack (its box\u0027s centre). A driver\u0027s middle is on its baffle; its surround reaches radius, its steel flange flange_radius, and the baffle is free to free_radius (a square tile). Its cone (cone_model, origin at the middle, facing as the driver) pumps out along facing by at most travel. stage_ring\u0027s scale = ring_radius (its core over the flange); stage_ripple grows from ring_radius to ripple_radius. Draw at least draw_out (0.006) in front of a baffle or the LED panel. face = the front\u0027s middle, for the waves. A cabinet\u0027s front: middle = the middle of its front frame\u0027s face, across and up its sides\u0027 directions. The frame runs frame in from every edge round the recessed baffle; steel corner caps corner square stand proud of it. Draw at least draw_out (0.006) in front. A horn: mouth = the middle of its mouth on the baffle, width x height, across and up its sides\u0027 directions; it runs depth back along -facing to a throat throat_width x throat_height; at s of the way from the throat (0) to the mouth (1), s linear in depth, its width and height are throat \u002B (mouth - throat) s^flare_power. Its flange runs flange round the mouth, flange_proud in front. Its light: effect, placed at mouth and turned as the stack (its \u002Bz along facing), scale 1."
+    },
+    {
+      "id": "WALL4",
+      "kind": "speaker_wall",
+      "on": "standing on the stage top behind the DJ, in the back screen\u0027s place",
+      "position": [
+        14.11,
+        27.755,
+        3.3
+      ],
+      "position_mannequin_local": [
+        14.11,
+        20.755,
+        23.3
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "facing": [
+        -1,
+        0,
+        -0
+      ],
+      "model": "speaker_wall_inner.mdl",
+      "size": [
+        0.992,
+        3.76,
+        0.62
+      ],
+      "underside_middle": [
+        14.11,
+        25.875,
+        3.3
+      ],
+      "face": {
+        "middle": [
+          13.8,
+          27.755,
+          3.3
+        ],
+        "facing": [
+          -1,
+          0,
+          -0
+        ],
+        "width": 0.992,
+        "height": 3.76
+      },
+      "drivers": [
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.245,
+            3.3
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.945,
+            3.3
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "woofer_15",
+          "middle": [
+            13.818,
+            27.655,
+            3.3
+          ],
+          "radius": 0.19,
+          "flange_radius": 0.206,
+          "free_radius": 0.22,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_woofer_15.mdl",
+          "travel": 0.0285,
+          "ring_radius": 0.198,
+          "ripple_radius": 0.304
+        },
+        {
+          "kind": "mid_8",
+          "middle": [
+            13.818,
+            28.615,
+            2.99
+          ],
+          "radius": 0.101,
+          "flange_radius": 0.117,
+          "free_radius": 0.13,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_8.mdl",
+          "travel": 0.015,
+          "ring_radius": 0.109,
+          "ripple_radius": 0.15932
+        },
+        {
+          "kind": "mid_8",
+          "middle": [
+            13.818,
+            28.615,
+            3.3
+          ],
+          "radius": 0.101,
+          "flange_radius": 0.117,
+          "free_radius": 0.13,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_8.mdl",
+          "travel": 0.015,
+          "ring_radius": 0.109,
+          "ripple_radius": 0.15932
+        },
+        {
+          "kind": "mid_8",
+          "middle": [
+            13.818,
+            28.615,
+            3.61
+          ],
+          "radius": 0.101,
+          "flange_radius": 0.117,
+          "free_radius": 0.13,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_8.mdl",
+          "travel": 0.015,
+          "ring_radius": 0.109,
+          "ripple_radius": 0.15932
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.155,
+            3.01
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.155,
+            3.3
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.155,
+            3.59
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.415,
+            3.01
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.415,
+            3.3
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        },
+        {
+          "kind": "high_5",
+          "middle": [
+            13.818,
+            29.415,
+            3.59
+          ],
+          "radius": 0.064,
+          "flange_radius": 0.08,
+          "free_radius": 0.1,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_high_5.mdl",
+          "travel": 0.0095,
+          "ring_radius": 0.072,
+          "ripple_radius": 0.1024
+        }
+      ],
+      "cabinets": [
+        {
+          "kind": "Sub18",
+          "middle": [
+            13.8,
+            26.245,
+            3.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Sub18",
+          "middle": [
+            13.8,
+            26.945,
+            3.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "TwoWay15",
+          "middle": [
+            13.8,
+            27.795,
+            3.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 1,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Triple8",
+          "middle": [
+            13.8,
+            28.615,
+            3.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.64,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Six5",
+          "middle": [
+            13.8,
+            29.285,
+            3.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        }
+      ],
+      "horns": [
+        {
+          "kind": "TwoWay15",
+          "mouth": [
+            13.818,
+            28.075,
+            3.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.74,
+          "height": 0.24,
+          "depth": 0.22,
+          "throat_width": 0.05,
+          "throat_height": 0.04,
+          "flare_power": 2,
+          "flange": 0.015,
+          "flange_proud": 0.003,
+          "effect": "vfx/gridstage/stage_horn_twoway15.avfx"
+        }
+      ],
+      "box": {
+        "centre": [
+          14.11,
+          27.755,
+          3.3
+        ],
+        "size": [
+          0.992,
+          3.76,
+          0.62
+        ],
+        "yaw": -1.5708
+      },
+      "note": "position = the middle of the stack (its box\u0027s centre). A driver\u0027s middle is on its baffle; its surround reaches radius, its steel flange flange_radius, and the baffle is free to free_radius (a square tile). Its cone (cone_model, origin at the middle, facing as the driver) pumps out along facing by at most travel. stage_ring\u0027s scale = ring_radius (its core over the flange); stage_ripple grows from ring_radius to ripple_radius. Draw at least draw_out (0.006) in front of a baffle or the LED panel. face = the front\u0027s middle, for the waves. A cabinet\u0027s front: middle = the middle of its front frame\u0027s face, across and up its sides\u0027 directions. The frame runs frame in from every edge round the recessed baffle; steel corner caps corner square stand proud of it. Draw at least draw_out (0.006) in front. A horn: mouth = the middle of its mouth on the baffle, width x height, across and up its sides\u0027 directions; it runs depth back along -facing to a throat throat_width x throat_height; at s of the way from the throat (0) to the mouth (1), s linear in depth, its width and height are throat \u002B (mouth - throat) s^flare_power. Its flange runs flange round the mouth, flange_proud in front. Its light: effect, placed at mouth and turned as the stack (its \u002Bz along facing), scale 1."
+    },
+    {
+      "id": "WALL5",
+      "kind": "speaker_wall",
+      "on": "standing on the stage top behind the DJ, in the back screen\u0027s place",
+      "position": [
+        14.11,
+        27.565,
+        4.3
+      ],
+      "position_mannequin_local": [
+        14.11,
+        20.565,
+        24.3
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ],
+      "tube_radius": 0.025,
+      "present": true,
+      "facing": [
+        -1,
+        0,
+        -0
+      ],
+      "model": "speaker_wall_outer.mdl",
+      "size": [
+        0.992,
+        3.38,
+        0.62
+      ],
+      "underside_middle": [
+        14.11,
+        25.875,
+        4.3
+      ],
+      "face": {
+        "middle": [
+          13.8,
+          27.565,
+          4.3
+        ],
+        "facing": [
+          -1,
+          0,
+          -0
+        ],
+        "width": 0.992,
+        "height": 3.38
+      },
+      "drivers": [
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.245,
+            4.3
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "sub_18",
+          "middle": [
+            13.818,
+            26.945,
+            4.3
+          ],
+          "radius": 0.232,
+          "flange_radius": 0.248,
+          "free_radius": 0.26,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_sub_18.mdl",
+          "travel": 0.035,
+          "ring_radius": 0.24,
+          "ripple_radius": 0.3712
+        },
+        {
+          "kind": "mid_12",
+          "middle": [
+            13.818,
+            27.635,
+            4.065
+          ],
+          "radius": 0.152,
+          "flange_radius": 0.168,
+          "free_radius": 0.18,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_12.mdl",
+          "travel": 0.023,
+          "ring_radius": 0.16,
+          "ripple_radius": 0.2432
+        },
+        {
+          "kind": "mid_12",
+          "middle": [
+            13.818,
+            27.635,
+            4.535
+          ],
+          "radius": 0.152,
+          "flange_radius": 0.168,
+          "free_radius": 0.18,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_12.mdl",
+          "travel": 0.023,
+          "ring_radius": 0.16,
+          "ripple_radius": 0.2432
+        },
+        {
+          "kind": "mid_10",
+          "middle": [
+            13.818,
+            28.555,
+            4.065
+          ],
+          "radius": 0.127,
+          "flange_radius": 0.143,
+          "free_radius": 0.155,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_10.mdl",
+          "travel": 0.019,
+          "ring_radius": 0.135,
+          "ripple_radius": 0.2032
+        },
+        {
+          "kind": "mid_10",
+          "middle": [
+            13.818,
+            28.555,
+            4.535
+          ],
+          "radius": 0.127,
+          "flange_radius": 0.143,
+          "free_radius": 0.155,
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "cone_model": "speaker_cone_mid_10.mdl",
+          "travel": 0.019,
+          "ring_radius": 0.135,
+          "ripple_radius": 0.2032
+        }
+      ],
+      "cabinets": [
+        {
+          "kind": "Sub18",
+          "middle": [
+            13.8,
+            26.245,
+            4.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Sub18",
+          "middle": [
+            13.8,
+            26.945,
+            4.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.7,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "TwoWay12",
+          "middle": [
+            13.8,
+            27.775,
+            4.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.96,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "Twin10",
+          "middle": [
+            13.8,
+            28.555,
+            4.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.6,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        },
+        {
+          "kind": "WideHorn",
+          "middle": [
+            13.8,
+            29.055,
+            4.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.992,
+          "height": 0.4,
+          "frame": 0.047,
+          "corner": 0.05,
+          "proud": 0.003,
+          "draw_out": 0.006
+        }
+      ],
+      "horns": [
+        {
+          "kind": "TwoWay12",
+          "mouth": [
+            13.818,
+            28.035,
+            4.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.8,
+          "height": 0.26,
+          "depth": 0.22,
+          "throat_width": 0.05,
+          "throat_height": 0.04,
+          "flare_power": 2,
+          "flange": 0.015,
+          "flange_proud": 0.003,
+          "effect": "vfx/gridstage/stage_horn_twoway12.avfx"
+        },
+        {
+          "kind": "WideHorn",
+          "mouth": [
+            13.818,
+            29.055,
+            4.3
+          ],
+          "across": [
+            0,
+            0,
+            1
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "facing": [
+            -1,
+            0,
+            -0
+          ],
+          "width": 0.84,
+          "height": 0.27,
+          "depth": 0.22,
+          "throat_width": 0.05,
+          "throat_height": 0.04,
+          "flare_power": 2,
+          "flange": 0.015,
+          "flange_proud": 0.003,
+          "effect": "vfx/gridstage/stage_horn_widehorn.avfx"
+        }
+      ],
+      "box": {
+        "centre": [
+          14.11,
+          27.565,
+          4.3
+        ],
+        "size": [
+          0.992,
+          3.38,
+          0.62
+        ],
+        "yaw": -1.5708
+      },
+      "note": "position = the middle of the stack (its box\u0027s centre). A driver\u0027s middle is on its baffle; its surround reaches radius, its steel flange flange_radius, and the baffle is free to free_radius (a square tile). Its cone (cone_model, origin at the middle, facing as the driver) pumps out along facing by at most travel. stage_ring\u0027s scale = ring_radius (its core over the flange); stage_ripple grows from ring_radius to ripple_radius. Draw at least draw_out (0.006) in front of a baffle or the LED panel. face = the front\u0027s middle, for the waves. A cabinet\u0027s front: middle = the middle of its front frame\u0027s face, across and up its sides\u0027 directions. The frame runs frame in from every edge round the recessed baffle; steel corner caps corner square stand proud of it. Draw at least draw_out (0.006) in front. A horn: mouth = the middle of its mouth on the baffle, width x height, across and up its sides\u0027 directions; it runs depth back along -facing to a throat throat_width x throat_height; at s of the way from the throat (0) to the mouth (1), s linear in depth, its width and height are throat \u002B (mouth - throat) s^flare_power. Its flange runs flange round the mouth, flange_proud in front. Its light: effect, placed at mouth and turned as the stack (its \u002Bz along facing), scale 1."
+    }
+  ]
+}

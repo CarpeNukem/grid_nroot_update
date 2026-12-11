@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Tests for the deck's link to the venue's stage hall (Stage/StageShare.cs).
+    The link has no Dalamud types in it, so it is linked straight from the
+    plugin with the relay socket it uses, and runs without the game:
+    dotnet test tests/StageShareTests
+
+    Two of them talk to a real relay on this machine, when one is named:
+    $env:STAGE_RELAY_URL = "http://127.0.0.1:8787" (backend: npm run dev).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>GridNrootUpdate.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Stage/StageShare.cs" Link="Deck/StageShare.cs" />
+    <Compile Include="../../Stage/StagePalette.cs" Link="Deck/StagePalette.cs" />
+    <Compile Include="../../Stage/FloorTiles.cs" Link="Deck/FloorTiles.cs" />
+    <Compile Include="../../Stage/DemoMusic.cs" Link="Deck/DemoMusic.cs" />
+    <Compile Include="../../Stage/MusicAnalyser.cs" Link="Deck/MusicAnalyser.cs" />
+    <None Include="../../WorldProps/Assets/Stage/floor_tiles.json" Link="floor_tiles.json" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../ArcadeRelayLink.cs" Link="Deck/ArcadeRelayLink.cs" />
+    <Compile Include="../../ArcadeModule.cs" Link="Deck/ArcadeModule.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+</Project>

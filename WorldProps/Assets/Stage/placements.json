@@ -1,0 +1,632 @@
+{
+  "header": {
+    "frame": "house frame of the Mist large house (territory 1376, Light Raiden Mist W29 P2): yalms, \u002By up, north = -z; mannequin-local = house - (0, 7, -20)",
+    "yaw": "rotation about \u002By, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw): forward = (sin yaw, 0, cos yaw); -pi/2 faces west",
+    "folder": "bgcommon/hou/indoor/general/0453",
+    "prefix": "grid_truss4_",
+    "material": "bgcommon/hou/indoor/general/0453/material/grid_truss4_truss.mtrl",
+    "textures": [
+      "grid_truss4_truss_d",
+      "grid_truss4_flat_n",
+      "grid_truss4_truss_s"
+    ],
+    "wall_material": "bgcommon/hou/indoor/general/0453/material/grid_truss4_wall.mtrl",
+    "wall_textures": [
+      "grid_truss4_wall_d",
+      "grid_truss4_flat_n",
+      "grid_truss4_wall_s"
+    ],
+    "stage_top": 25.87,
+    "bottom_chord_underside": 29.87,
+    "truss_top": 30.37,
+    "chord_radius": 0.025,
+    "chord_off_centre_line": 0.225,
+    "centre_lines": {
+      "x_front": 6,
+      "x_back": 13.2,
+      "z_north": -2.2,
+      "z_south": 6.2
+    },
+    "dj": [
+      6.92,
+      25.87,
+      2.01
+    ],
+    "dj_facing": [
+      -1,
+      -0,
+      -0
+    ]
+  },
+  "placements": [
+    {
+      "model": "truss_tower.mdl",
+      "id": "T_NW",
+      "position": [
+        6,
+        28.12,
+        -2.2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_tower.mdl",
+      "id": "T_NE",
+      "position": [
+        13.2,
+        28.12,
+        -2.2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_tower.mdl",
+      "id": "T_SE",
+      "position": [
+        13.2,
+        28.12,
+        6.2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_tower.mdl",
+      "id": "T_SW",
+      "position": [
+        6,
+        28.12,
+        6.2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_span_w1.mdl",
+      "id": "SPAN_W1",
+      "position": [
+        6,
+        29.87,
+        0.025
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_span_w2.mdl",
+      "id": "SPAN_W2",
+      "position": [
+        6,
+        29.87,
+        3.975
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_span_e1.mdl",
+      "id": "SPAN_E1",
+      "position": [
+        13.2,
+        29.87,
+        0.025
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_span_e2.mdl",
+      "id": "SPAN_E2",
+      "position": [
+        13.2,
+        29.87,
+        3.975
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_span_n1.mdl",
+      "id": "SPAN_N1",
+      "position": [
+        7.925,
+        29.87,
+        -2.2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_span_n2.mdl",
+      "id": "SPAN_N2",
+      "position": [
+        11.275,
+        29.87,
+        -2.2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_span_s1.mdl",
+      "id": "SPAN_S1",
+      "position": [
+        7.925,
+        29.87,
+        6.2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_span_s2.mdl",
+      "id": "SPAN_S2",
+      "position": [
+        11.275,
+        29.87,
+        6.2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "truss_led_w_dark.mdl",
+      "id": "LED_W",
+      "position": [
+        6,
+        29.87,
+        2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "variants": [
+        "truss_led_w_dark.mdl",
+        "truss_led_w_white.mdl",
+        "truss_led_w_h00.mdl",
+        "truss_led_w_h01.mdl",
+        "truss_led_w_h02.mdl",
+        "truss_led_w_h03.mdl",
+        "truss_led_w_h04.mdl",
+        "truss_led_w_h05.mdl",
+        "truss_led_w_h06.mdl",
+        "truss_led_w_h07.mdl",
+        "truss_led_w_h08.mdl",
+        "truss_led_w_h09.mdl",
+        "truss_led_w_h10.mdl",
+        "truss_led_w_h11.mdl"
+      ]
+    },
+    {
+      "model": "truss_led_e_dark.mdl",
+      "id": "LED_E",
+      "position": [
+        13.2,
+        29.87,
+        2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "variants": [
+        "truss_led_e_dark.mdl",
+        "truss_led_e_white.mdl",
+        "truss_led_e_h00.mdl",
+        "truss_led_e_h01.mdl",
+        "truss_led_e_h02.mdl",
+        "truss_led_e_h03.mdl",
+        "truss_led_e_h04.mdl",
+        "truss_led_e_h05.mdl",
+        "truss_led_e_h06.mdl",
+        "truss_led_e_h07.mdl",
+        "truss_led_e_h08.mdl",
+        "truss_led_e_h09.mdl",
+        "truss_led_e_h10.mdl",
+        "truss_led_e_h11.mdl"
+      ]
+    },
+    {
+      "model": "truss_led_n_dark.mdl",
+      "id": "LED_N",
+      "position": [
+        9.6,
+        29.87,
+        -2.2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "variants": [
+        "truss_led_n_dark.mdl",
+        "truss_led_n_white.mdl",
+        "truss_led_n_h00.mdl",
+        "truss_led_n_h01.mdl",
+        "truss_led_n_h02.mdl",
+        "truss_led_n_h03.mdl",
+        "truss_led_n_h04.mdl",
+        "truss_led_n_h05.mdl",
+        "truss_led_n_h06.mdl",
+        "truss_led_n_h07.mdl",
+        "truss_led_n_h08.mdl",
+        "truss_led_n_h09.mdl",
+        "truss_led_n_h10.mdl",
+        "truss_led_n_h11.mdl"
+      ]
+    },
+    {
+      "model": "truss_led_s_dark.mdl",
+      "id": "LED_S",
+      "position": [
+        9.6,
+        29.87,
+        6.2
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "variants": [
+        "truss_led_s_dark.mdl",
+        "truss_led_s_white.mdl",
+        "truss_led_s_h00.mdl",
+        "truss_led_s_h01.mdl",
+        "truss_led_s_h02.mdl",
+        "truss_led_s_h03.mdl",
+        "truss_led_s_h04.mdl",
+        "truss_led_s_h05.mdl",
+        "truss_led_s_h06.mdl",
+        "truss_led_s_h07.mdl",
+        "truss_led_s_h08.mdl",
+        "truss_led_s_h09.mdl",
+        "truss_led_s_h10.mdl",
+        "truss_led_s_h11.mdl"
+      ]
+    },
+    {
+      "model": "truss_outrigger.mdl",
+      "id": "RIG_PA1",
+      "position": [
+        6,
+        30.37,
+        -2.2
+      ],
+      "yaw": -2.35619,
+      "forward": [
+        -0.70711,
+        0,
+        -0.70711
+      ]
+    },
+    {
+      "model": "pa_array.mdl",
+      "id": "PA1",
+      "position": [
+        5.25754,
+        29.7,
+        -2.94246
+      ],
+      "yaw": -2.35619,
+      "forward": [
+        -0.70711,
+        0,
+        -0.70711
+      ]
+    },
+    {
+      "model": "truss_outrigger.mdl",
+      "id": "RIG_PA2",
+      "position": [
+        6,
+        30.37,
+        6.2
+      ],
+      "yaw": -0.7854,
+      "forward": [
+        -0.70711,
+        0,
+        0.70711
+      ]
+    },
+    {
+      "model": "pa_array.mdl",
+      "id": "PA2",
+      "position": [
+        5.25754,
+        29.7,
+        6.94246
+      ],
+      "yaw": -0.7854,
+      "forward": [
+        -0.70711,
+        0,
+        0.70711
+      ]
+    },
+    {
+      "model": "truss_outrigger.mdl",
+      "id": "RIG_PA3",
+      "position": [
+        13.2,
+        30.37,
+        -2.2
+      ],
+      "yaw": 2.35619,
+      "forward": [
+        0.70711,
+        0,
+        -0.70711
+      ]
+    },
+    {
+      "model": "pa_array.mdl",
+      "id": "PA3",
+      "position": [
+        13.94246,
+        29.7,
+        -2.94246
+      ],
+      "yaw": 2.35619,
+      "forward": [
+        0.70711,
+        0,
+        -0.70711
+      ]
+    },
+    {
+      "model": "truss_outrigger.mdl",
+      "id": "RIG_PA4",
+      "position": [
+        13.2,
+        30.37,
+        6.2
+      ],
+      "yaw": 0.7854,
+      "forward": [
+        0.70711,
+        0,
+        0.70711
+      ]
+    },
+    {
+      "model": "pa_array.mdl",
+      "id": "PA4",
+      "position": [
+        13.94246,
+        29.7,
+        6.94246
+      ],
+      "yaw": 0.7854,
+      "forward": [
+        0.70711,
+        0,
+        0.70711
+      ]
+    },
+    {
+      "model": "sub.mdl",
+      "id": "SUB1",
+      "position": [
+        5.45,
+        25.87,
+        -0.9
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ]
+    },
+    {
+      "model": "sub.mdl",
+      "id": "SUB2",
+      "position": [
+        5.45,
+        25.87,
+        4.9
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ]
+    },
+    {
+      "model": "laser.mdl",
+      "id": "LZ1",
+      "position": [
+        5.775,
+        29.87,
+        2
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ]
+    },
+    {
+      "model": "laser.mdl",
+      "id": "LZ2",
+      "position": [
+        13.425,
+        29.87,
+        2
+      ],
+      "yaw": 1.5708,
+      "forward": [
+        1,
+        0,
+        -0
+      ]
+    },
+    {
+      "model": "laser.mdl",
+      "id": "LZ3",
+      "position": [
+        8.4,
+        29.87,
+        -2.425
+      ],
+      "yaw": -3.14159,
+      "forward": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "model": "laser.mdl",
+      "id": "LZ4",
+      "position": [
+        8.4,
+        29.87,
+        6.425
+      ],
+      "yaw": 0,
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "model": "speaker_wall_outer.mdl",
+      "id": "WALL1",
+      "position": [
+        14.11,
+        27.565,
+        -0.3
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ]
+    },
+    {
+      "model": "speaker_wall_inner.mdl",
+      "id": "WALL2",
+      "position": [
+        14.11,
+        27.755,
+        0.7
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ]
+    },
+    {
+      "model": "speaker_wall_centre.mdl",
+      "id": "WALL3",
+      "position": [
+        14.11,
+        27.915,
+        2
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ]
+    },
+    {
+      "model": "speaker_wall_inner.mdl",
+      "id": "WALL4",
+      "position": [
+        14.11,
+        27.755,
+        3.3
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ]
+    },
+    {
+      "model": "speaker_wall_outer.mdl",
+      "id": "WALL5",
+      "position": [
+        14.11,
+        27.565,
+        4.3
+      ],
+      "yaw": -1.5708,
+      "forward": [
+        -1,
+        0,
+        -0
+      ]
+    }
+  ]
+}

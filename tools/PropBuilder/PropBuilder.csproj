@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PropBuilder: writes the .mdl and .tex files a plugin stands in the world. Windows only (System.Drawing paints
+       the textures). It reads template files from the installed game: set FFXIV_SQPACK before running. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>CS0618;CS8632</NoWarn>
+    <!-- Lumina comes with Dalamud; Penumbra.GameData (the .mdl reader and writer) comes with Penumbra. Change these, or
+         pass them on the command line (dotnet build -p:PenumbraDir=...), if your installs are elsewhere. -->
+    <DalamudDir Condition="'$(DalamudDir)' == ''">$(AppData)\XIVLauncher\addon\Hooks\dev</DalamudDir>
+    <PenumbraDir Condition="'$(PenumbraDir)' == ''">$(AppData)\XIVLauncher\installedPlugins\Penumbra\1.7.2.1</PenumbraDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Lumina"><HintPath>$(DalamudDir)\Lumina.dll</HintPath></Reference>
+    <Reference Include="Lumina.Excel"><HintPath>$(DalamudDir)\Lumina.Excel.dll</HintPath></Reference>
+    <Reference Include="Penumbra.GameData"><HintPath>$(PenumbraDir)\Penumbra.GameData.dll</HintPath></Reference>
+  </ItemGroup>
+
+  <Target Name="CheckReferencePaths" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(DalamudDir)\Lumina.dll')" Text="Lumina.dll isn't in $(DalamudDir). Pass -p:DalamudDir=&lt;the folder holding Dalamud.dll&gt;." />
+    <Error Condition="!Exists('$(PenumbraDir)\Penumbra.GameData.dll')" Text="Penumbra.GameData.dll isn't in $(PenumbraDir). Pass -p:PenumbraDir=&lt;XIVLauncher\installedPlugins\Penumbra\your version&gt;." />
+  </Target>
+</Project>

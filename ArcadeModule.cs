@@ -54,6 +54,79 @@ internal interface IGridArcadePool
 }
 
 /// <summary>
+/// What the pool table shows, for the venue's Billiard Tables in the world (see PoolTables), for a module that can
+/// say. Apart from <see cref="IGridArcadePool"/> for the same reason the other contracts are apart: a module built
+/// before it still loads, and its tables simply stand racked.
+/// </summary>
+internal interface IGridArcadePoolView
+{
+    /// <summary>The look the player picked with the pool table's CLOTH button: GRID, MIDNIGHT, CLUB or CYBERSPACE.</summary>
+    string PoolCloth { get; }
+
+    /// <summary>
+    /// The game on the pool window's table this frame, played or watched. False, with <paramref name="table"/> left
+    /// as it was, when the window shows no game: closed, at its menu or the hall, or waiting for an opponent.
+    /// </summary>
+    bool ReadLiveTable(ArcadePoolTable table);
+
+    /// <summary>A table racked for eight-ball, the cue ball behind the head string: what a table with no game shows.</summary>
+    void ReadRackedTable(ArcadePoolTable table);
+}
+
+/// <summary>
+/// A pool table as the world draws it, filled in by the arcade module. In the table's own units: x along the bed
+/// from the head rail, 0 to <see cref="Length"/>, and y across it, 0 to <see cref="Width"/>, from the long rail the
+/// pool window shows at its top. A ball's turn takes it from its own frame (its markings) to the window's: x along,
+/// y across, z down into the cloth.
+/// </summary>
+internal sealed class ArcadePoolTable
+{
+    public const int BallCount = 16;
+    public const float Length = 2.54f, Width = 1.27f;
+
+    /// <summary>Free pyramid's table: ivory numbered balls and a yellow one, smaller on the same cloth.</summary>
+    public bool Pyramid;
+
+    public float BallRadius;
+
+    /// <summary>The balls by number, the cue ball (or pyramid's yellow) first.</summary>
+    public readonly ArcadePoolBall[] Balls = new ArcadePoolBall[BallCount];
+
+    /// <summary>Whether a cue is out, and where: a shot being lined up, or its stroke.</summary>
+    public bool CueShown;
+
+    public ArcadePoolCue Cue;
+}
+
+internal struct ArcadePoolBall
+{
+    /// <summary>On the cloth, or on its way into a pocket.</summary>
+    public bool Shown;
+
+    public float X, Y;
+
+    /// <summary>How far into its pocket a falling ball has gone, 0 to 1; 0 on the cloth.</summary>
+    public float Sink;
+
+    public System.Numerics.Quaternion Turn;
+}
+
+internal struct ArcadePoolCue
+{
+    /// <summary>The centre of the ball it strikes.</summary>
+    public float X, Y;
+
+    /// <summary>The way the shot goes, in radians in the table's frame.</summary>
+    public float Angle;
+
+    /// <summary>From the struck ball's centre back to the cue's tip.</summary>
+    public float Tip;
+
+    /// <summary>The opponent's cue (magenta), or for a watcher the second seat's; the player's own, or the first seat's, is cyan.</summary>
+    public bool Opponent;
+}
+
+/// <summary>
 /// The arcade's card tables, for a module that has them: a card room where
 /// the player picks a game, and each game's table, opened by its id
 /// ("blackjack", "blackice"). At the venue every Everkeep Dining Table on the

@@ -578,9 +578,15 @@ internal sealed class VenueZones
 
         var playerPosition = player.Position;
         candidates.Clear();
+        // The POOL markers go while the pool window is open, so none floats over the game on the table, and come back
+        // once it closes: closed by the player, or by walking away from the tables (measured from the tables, below,
+        // not from the markers). The owner's choice, 2026-12-08.
+        var poolOpen = isOpen(VenueZoneKind.Pool);
         for (var index = 0; index < zones.Count; index++)
         {
             var zone = zones[index];
+            if (poolOpen && zone.Definition.Kind == VenueZoneKind.Pool)
+                continue;
             var beacon = zone.Definition.Beacon;
             if (MathF.Abs(playerPosition.Y - zone.Center.Y) > MaxHeightGap && !beacon)
                 continue;
@@ -747,8 +753,6 @@ internal sealed class VenueZones
             var furniture = &housing->IndoorTerritory->FurnitureManager;
             var memory = furniture->FurnitureMemory;
 
-            // Whether the placed furniture's positions are where the game draws it, checked on what is loaded.
-            var recordsAgree = false;
             foreach (var pointer in furniture->ObjectManager.ObjectArray.Objects)
             {
                 var gameObject = pointer.Value;
@@ -771,8 +775,6 @@ internal sealed class VenueZones
                         break;
 
                     Vector3 position = gameObject->Position;
-                    if (recordId != 0)
-                        recordsAgree |= Vector3.Distance(memory[furnitureIndex].Position, position) < SamePlaceTolerance;
                     var rotation = gameObject->Rotation;
                     var facing = new Vector3(MathF.Sin(rotation), 0f, MathF.Cos(rotation));
                     var center = position + (facing * anchor.FrontOffset);
@@ -787,38 +789,16 @@ internal sealed class VenueZones
                 }
             }
 
-            // The top floor of each such item: from every floor's placed furniture when its
-            // positions can be trusted, so standing downstairs does not make downstairs the top.
             foreach (var anchor in FurnitureZones)
             {
-                if (!anchor.TopFloorOnly)
+                if (!anchor.TopFloorOnly || TopFloor(anchor) is not { } floor)
                     continue;
 
-                var top = float.NegativeInfinity;
-                foreach (var (match, zone) in found)
-                {
-                    if (match == anchor)
-                        top = MathF.Max(top, zone.Center.Y);
-                }
-
-                if (recordsAgree)
-                {
-                    foreach (var record in memory)
-                    {
-                        if (Matches(anchor, record.Id))
-                            top = MathF.Max(top, record.Position.Y);
-                    }
-                }
-
-                var source = recordsAgree ? "from every floor" : "from what is loaded";
-
-                if (float.IsFinite(top))
-                {
-                    topFloors[anchor] = top;
-                    var kept = found.Count(entry => entry.Anchor == anchor && entry.Zone.Center.Y >= top - MaxHeightGap);
-                    var lower = found.Count(entry => entry.Anchor == anchor) - kept;
-                    furnitureNotes.Add($"{anchor.Zone.Id}: top floor y {top:0.00} ({source}), {kept} loaded there, {lower} loaded lower get none");
-                }
+                var top = floor.Top;
+                topFloors[anchor] = top;
+                var kept = found.Count(entry => entry.Anchor == anchor && entry.Zone.Center.Y >= top - MaxHeightGap);
+                var lower = found.Count(entry => entry.Anchor == anchor) - kept;
+                furnitureNotes.Add($"{anchor.Zone.Id}: top floor y {top:0.00} ({(floor.FromEveryFloor ? "from every floor" : "from what is loaded")}), {kept} loaded there, {lower} loaded lower get none");
             }
         }
         catch (Exception exception)
@@ -836,6 +816,65 @@ internal sealed class VenueZones
                 matches = matches.OrderByDescending(zone => zone.Center.Y).Take(anchor.KeepHighest);
             zones.AddRange(matches);
         }
+    }
+
+    /// <summary>The card tables' anchor: which furnishing opens the card room, and on which floor.</summary>
+    internal static FurnitureZoneAnchor CardsAnchor => FurnitureZones.First(anchor => anchor.Zone.Kind == VenueZoneKind.Cards);
+
+    /// <summary>
+    /// Whether a card-table furnishing standing at this height is one the card room opens from: on the house's top
+    /// floor, by the same measure the zones use. The deck's card-table look (see <see cref="CardTables"/>) stands on
+    /// exactly these, so the look and the zone always agree.
+    /// </summary>
+    internal static bool OpensCardRoom(float height, float? topFloor)
+        => !CardsAnchor.TopFloorOnly || (topFloor is { } top && height >= top - MaxHeightGap);
+
+    /// <summary>
+    /// The height of the highest floor holding this furnishing, in the house the player is in: from every floor's
+    /// placed furniture when those records are where the game draws what is loaded, so standing downstairs does not
+    /// make downstairs the top; otherwise from what is loaded. Null outside a house, or when none is placed.
+    /// </summary>
+    internal static unsafe (float Top, bool FromEveryFloor)? TopFloor(FurnitureZoneAnchor anchor)
+    {
+        var housing = HousingManager.Instance();
+        if (housing is null || housing->IndoorTerritory is null)
+            return null;
+
+        var furniture = &housing->IndoorTerritory->FurnitureManager;
+        var memory = furniture->FurnitureMemory;
+        var top = float.NegativeInfinity;
+
+        // Whether the placed furniture's positions are where the game draws it, checked on what is loaded.
+        var recordsAgree = false;
+        foreach (var pointer in furniture->ObjectManager.ObjectArray.Objects)
+        {
+            var gameObject = pointer.Value;
+            if (gameObject is null)
+                continue;
+
+            var furnitureIndex = ((HousingObject*)gameObject)->HousingFurnitureIndex;
+            var recordId = furnitureIndex >= 0 && furnitureIndex < memory.Length ? memory[furnitureIndex].Id : 0;
+            var baseId = gameObject->BaseId;
+            if (!FurnitureZones.Any(other => Matches(other, baseId) || Matches(other, recordId)))
+                continue;
+
+            Vector3 position = gameObject->Position;
+            if (recordId != 0)
+                recordsAgree |= Vector3.Distance(memory[furnitureIndex].Position, position) < SamePlaceTolerance;
+            if (Matches(anchor, baseId) || Matches(anchor, recordId))
+                top = MathF.Max(top, position.Y);
+        }
+
+        if (recordsAgree)
+        {
+            foreach (var record in memory)
+            {
+                if (Matches(anchor, record.Id))
+                    top = MathF.Max(top, record.Position.Y);
+            }
+        }
+
+        return float.IsFinite(top) ? (top, recordsAgree) : null;
     }
 
     /// <summary>

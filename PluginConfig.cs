@@ -169,8 +169,67 @@ public sealed class PluginConfig : IPluginConfiguration
     public int CipherAuthFailedAttempts { get; set; }
     public long CipherLockoutUntilUnixMs { get; set; }
     public long CipherRunStartedUnixMs { get; set; }
+
+    /// <summary>
+    /// Whether a venue manager's deck keeps its visitor log (guest_log.json in
+    /// the config folder). Does nothing on anyone else's deck: theirs never
+    /// records.
+    /// </summary>
+    public bool GuestLogEnabled { get; set; } = true;
+
+    /// <summary>How long the visitor log is kept: 30, 90 or 180 days.</summary>
+    public int GuestLogRetentionDays { get; set; } = GuestLog.DefaultRetentionDays;
+
+    /// <summary>
+    /// The anonymous session history every deck kept through 2.0.7. Nothing
+    /// writes it now: a manager's deck takes it into the guest log, any other
+    /// deck clears it. See <see cref="GuestLogService"/>.
+    /// </summary>
     public NetworkSessionCheckpoint? ActiveNetworkSession { get; set; }
     public List<NetworkSessionSummary> NetworkSessionHistory { get; set; } = [];
+
+    /// <summary>When a deck no manager has logged in on clears that history; zero until it has been found there.</summary>
+    public long OldHistoryKeptUntilUnixMs { get; set; }
+
+    /// <summary>
+    /// Whether Stage Control follows the venue's shared show at the venue, and
+    /// a DJ's or a manager's changes go to every deck.
+    /// See Stage/StageShare.cs.
+    /// </summary>
+    public bool StageFollowsVenue { get; set; } = true;
+
+    /// <summary>
+    /// What Stage Control listens to (0 the game, 1 the whole PC) and its gain in dB: each deck's own, as they depend
+    /// on its PC, never shared. See Stage/StageControl.cs.
+    /// </summary>
+    public int StageMusicSource { get; set; }
+
+    public float StageGainDb { get; set; }
+
+    /// <summary>Whether this deck's player chose its gain (a slider or FIT); until then it starts at Stage Control's base gain.</summary>
+    public bool StageGainChosen { get; set; }
+
+    /// <summary>
+    /// How much of the stage show this deck draws: 0 off, 1 low, 2 medium, 3 full (the default). Each deck's own, as it
+    /// depends on its PC. See Stage/StageEffects.cs.
+    /// </summary>
+    public int StageEffects { get; set; } = 3;
+
+    /// <summary>Whether Stage Control listens to the music by itself while the stage's lights are up (on by default).</summary>
+    public bool StageListen { get; set; } = true;
+
+    /// <summary>
+    /// A DJ's or a manager's own STAGE presets, saved on this deck (the owner, 2026-12-11: "save it into preset
+    /// locally"): each the show's settings as the shared show carries them. See Stage/StageControl.cs.
+    /// </summary>
+    public List<SavedStagePreset> StagePresets { get; set; } = [];
+
+    /// <summary>
+    /// The venue's crew, DJs and staff, as the relay's stage hall last told a
+    /// manager's deck: the guest log never counts them as guests. Kept so the
+    /// log knows them with the relay down. Only a manager's deck is sent it.
+    /// </summary>
+    public List<string> CrewCharacterNames { get; set; } = [];
 
     public List<ModMapping> Mappings { get; set; } =
     [
@@ -184,9 +243,8 @@ public sealed class PluginConfig : IPluginConfiguration
     {
         NetworkSessionHistory ??= [];
         ProtectedModDirectories ??= [];
-        ActiveNetworkSession?.OccupancyBuckets ??= [];
-        foreach (var summary in NetworkSessionHistory)
-            summary.OccupancyBuckets ??= [];
+        CrewCharacterNames ??= [];
+        GuestLogRetentionDays = GuestLog.NormalizeRetention(GuestLogRetentionDays);
 
         if (Mappings.Count == 0)
             Mappings.Add(ModMapping.CreateDefault());
@@ -230,4 +288,12 @@ public sealed class PluginConfig : IPluginConfiguration
 
         return Mappings[0];
     }
+}
+
+/// <summary>A STAGE preset saved on this deck: its name, and the show's settings as the shared show carries them.</summary>
+public sealed class SavedStagePreset
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string Settings { get; set; } = "{}";
 }

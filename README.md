@@ -55,6 +55,20 @@ The arcade's high scores are shared across The Grid. A cabinet's table shows the
 
 With automatic updates off, a release that is waiting to be installed is still downloaded at login, so pressing **Update** later is an install rather than a wait. The cached file is used only while it is exactly the size GitHub reports for the asset.
 
+### The managers' guest log
+
+A venue manager's deck keeps a visitor log while its manager is at The Grid: who came, from which world, when they arrived and when they were last seen. It is a file, `guest_log.json`, in the plugin's config folder on that manager's own machine. Names in it are plain text, nothing in it is sent anywhere, and nights older than 90 days are deleted with everyone seen on no later one (30 or 180 days can be chosen in Settings; someone who keeps coming keeps the date they were first seen). Nobody else's deck records anything: on a guest's deck no visitor is ever logged, and the anonymous session history that earlier versions kept there is cleared within a week of the update.
+
+- **Who is counted.** A guest is any other player at the venue who is not a venue manager and not on the staff roster (the characters in `staff_profiles.json` and in the relay's profiles). Staff are tracked separately and are never in a guest figure. The manager whose deck it is, is in neither.
+- **Visits.** A guest out of sight for three minutes is no longer counted as here. Back within fifteen minutes of being last seen, it is the same visit and the time away is part of it, so a turn round the yard does not make two visits; otherwise the visit ended when they were last seen. Someone who leaves the venue and is back inside those fifteen minutes is one visit too, as a deck in the house cannot tell the two apart. Loading screens do not count as out of sight, and neither does the part of the venue the manager is not in: from the yard nobody inside can be seen, so whoever was last seen there stays counted, for up to thirty minutes, until the manager is back to look. When the manager leaves, visits wait where they stand, and if the manager is back the same night and the guest is still there, it is one visit.
+- **Nights.** A night carries on through a relog, a crash or an errand of up to thirty minutes, and otherwise ends at its last sample. Peak and average are both of guests with a visit open. An empty house looked into for less than ten minutes is not kept as a night.
+- **The Network screen** shows it on a manager's deck: LIVE (who is here, since when, and whether they are new), NIGHTS (every night, with its traffic, arrivals, guests, worlds and data centers), GUESTS (search by name or world, and each guest's visits), and TRENDS (busiest weekdays and hours, unique, new and returning guests, top worlds and regulars). **Export CSV** writes `nights.csv` and `visits.csv` into the config folder and opens it; those files are then the manager's to look after, as no time limit reaches them.
+- **Deleting.** **Forget this guest** deletes someone and every visit of theirs, and **Clear All** deletes the whole log. **Keep guest log** in Settings turns recording off.
+
+Sessions recorded before the guest log are taken into it as nights with counts and no names. Those counts included the manager and the staff, and the deck marks them.
+
+The log's model has no game types in it and is tested without the game: `dotnet test tests/GuestLogTests`. `/grid debug guests` (Debug builds) prints the tracker's state.
+
 ## Dalamud Repository
 
 Build the release package:
@@ -65,7 +79,7 @@ dotnet build GridNrootUpdate.csproj -c Release
 
 When the private arcade repository is checked out beside this one as `../grid_arcade`, the build compiles it too and puts `GridArcade.dll` in the package. Without it, the package is built without the arcade.
 
-Upload `bin/Release/dist/GridNrootUpdate-2.0.7.zip` to a GitHub release named `plugin-v2.0.7`, then bump the Grid entry in the n_root feed to match. That feed is what users add in Dalamud:
+Upload `bin/Release/dist/GridNrootUpdate-2.1.0.zip` to a GitHub release named `plugin-v2.1.0`, then bump the Grid entry in the n_root feed to match. That feed is what users add in Dalamud:
 
 ```text
 https://raw.githubusercontent.com/CarpeNukem/n_root/main/repo.json

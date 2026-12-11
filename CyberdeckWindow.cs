@@ -17,12 +17,6 @@ internal sealed partial class CyberdeckWindow
     private const string LifestreamNavigationTooltip = "Click to navigate. Requires Lifestream plugin to work";
     private static readonly float[] ManualUiScales = [1.0f, 1.25f, 1.5f, 1.75f, 2.0f];
     private static readonly CyberdeckThemeId[] ThemeOptions = Enum.GetValues<CyberdeckThemeId>();
-    private static readonly HashSet<string> VenueManagerIdentities = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Carpe Nukem@Raiden",
-        "Rhas J'ae@Raiden",
-        "Sketch Nine@Raiden",
-    };
     private const string LightlessSyncshellId = "LLS-6AAKEJBAPRB0";
     private const string PlayerSyncSyncshellId = "n_root";
     private const string TarotReaderRecipient = "Virginia John@Raiden";
@@ -87,7 +81,8 @@ internal sealed partial class CyberdeckWindow
     private readonly Action<bool> venueFurnitureChanged;
     private readonly Func<bool> isPenumbraAvailable;
     private readonly Func<UpdateUiSnapshot> getUpdateStatus;
-    private readonly Func<NetworkStatsSnapshot> getNetworkStats;
+    private readonly Func<bool> isAtVenue;
+    private readonly GuestLogService guestLog;
     private readonly Func<CatalogSnapshot> getCatalog;
     private readonly Action refreshNews;
     private readonly Action<TimeSpan> refreshNewsIfStale;
@@ -175,7 +170,8 @@ internal sealed partial class CyberdeckWindow
         Action<bool> venueFurnitureChanged,
         Func<bool> isPenumbraAvailable,
         Func<UpdateUiSnapshot> getUpdateStatus,
-        Func<NetworkStatsSnapshot> getNetworkStats,
+        Func<bool> isAtVenue,
+        GuestLogService guestLog,
         Func<CatalogSnapshot> getCatalog,
         Action refreshNews,
         Action<TimeSpan> refreshNewsIfStale,
@@ -199,7 +195,8 @@ internal sealed partial class CyberdeckWindow
         this.venueFurnitureChanged = venueFurnitureChanged;
         this.isPenumbraAvailable = isPenumbraAvailable;
         this.getUpdateStatus = getUpdateStatus;
-        this.getNetworkStats = getNetworkStats;
+        this.isAtVenue = isAtVenue;
+        this.guestLog = guestLog;
     }
 
     /// <summary>
@@ -819,9 +816,17 @@ internal sealed partial class CyberdeckWindow
         return $"{bytes} B";
     }
 
+    /// <summary>A row of the deck's own stage settings under the venue mod's, when the build has the stage.</summary>
+    internal Action? DrawStageSettings { get; set; }
+
     private void DrawHomeView()
     {
         DrawDeckHeader();
+        if (DrawStageSettings is { } stageSettings)
+        {
+            stageSettings();
+            ImGui.Spacing();
+        }
         DrawNeonSeparator();
         ImGui.Spacing();
         DrawNewsBanner(ImGui.GetContentRegionAvail().X);
@@ -950,7 +955,7 @@ internal sealed partial class CyberdeckWindow
     }
 
     private static bool IsVenueManager(NetworkGuestObservation? localPlayer)
-        => localPlayer is not null && VenueManagerIdentities.Contains(localPlayer.Identity);
+        => VenueRoster.IsManager(localPlayer?.Identity);
 
     private static string GetDeckViewTitle(DeckView view)
         => view switch
@@ -2441,6 +2446,16 @@ internal sealed partial class CyberdeckWindow
         }
     }
 
+    /// <summary>
+    /// Every character on the staff roster, for telling staff from guests: the
+    /// bundled profiles and the relay's together, since someone either list
+    /// names is staff.
+    /// </summary>
+    internal IEnumerable<string> StaffCharacterNames()
+        => staffProfiles
+            .Select(profile => profile.CharacterName)
+            .Concat(getCatalog().Profiles.Select(profile => profile.CharacterName));
+
     private void ReloadStaffProfiles()
     {
         staffProfiles = StaffProfileCatalog.Load(
@@ -2630,7 +2645,7 @@ internal sealed partial class CyberdeckWindow
         }
         ImGui.Spacing();
 
-        var atGrid = getNetworkStats().IsActive;
+        var atGrid = isAtVenue();
         var present = atGrid && IsPlayerPresent(profile.CharacterName);
         // A DJ takes song requests, so the request carries a title rather than a
         // fixed message. Everyone else keeps the single-button form.
@@ -2721,7 +2736,7 @@ internal sealed partial class CyberdeckWindow
             return;
         }
 
-        var atGrid = getNetworkStats().IsActive;
+        var atGrid = isAtVenue();
         var present = atGrid && IsPlayerPresent(profile.CharacterName);
         ImGui.TextUnformatted($"Send a request to {profile.Name}?");
         ImGui.TextWrapped($"This sends a private message to {profile.CharacterName}.");
@@ -2815,7 +2830,7 @@ internal sealed partial class CyberdeckWindow
             return;
         }
 
-        if (!getNetworkStats().IsActive)
+        if (!isAtVenue())
         {
             staffRequestFeedback[profile.Id] = (false, "Requests are available only while you are at The Grid.");
             return;
@@ -2914,7 +2929,7 @@ internal sealed partial class CyberdeckWindow
 
         var requestCoolingDown = tarotRequestLastSentAt > 0 &&
                                  Environment.TickCount64 - tarotRequestLastSentAt < 30_000;
-        var atGrid = getNetworkStats().IsActive;
+        var atGrid = isAtVenue();
         var readerPresent = atGrid && IsTarotReaderPresent();
         ImGui.BeginDisabled(requestCoolingDown || !atGrid || !readerPresent);
         using (CyberdeckTheme.PushAccentButton())
@@ -2976,7 +2991,7 @@ internal sealed partial class CyberdeckWindow
 
     private void SendTarotReadingRequest()
     {
-        if (!getNetworkStats().IsActive)
+        if (!isAtVenue())
         {
             tarotRequestSucceeded = false;
             tarotRequestFeedback = "Requests are available only while you are at The Grid.";
@@ -3198,395 +3213,6 @@ internal sealed partial class CyberdeckWindow
         ImGui.EndTable();
     }
 
-    private void DrawNetworkView()
-    {
-        var guests = NetworkGuestScanner.Capture();
-        var localPlayer = NetworkGuestScanner.CaptureLocal();
-        var visiblePeople = localPlayer is null
-            ? guests
-            : guests.Prepend(localPlayer).ToList();
-        if (IsVenueManager(localPlayer))
-        {
-            var stats = getNetworkStats();
-            var sessionLabel = stats.IsActive
-                ? $"VENUE SESSION // ACTIVE // {FormatNetworkDuration(stats.StartedAt)}"
-                : "VENUE SESSION // INACTIVE";
-            ImGui.PushStyleColor(
-                ImGuiCol.Text,
-                stats.IsActive ? CyberdeckTheme.Palette.Success : CyberdeckTheme.Palette.TextMuted);
-            var showVenueSession = ImGui.CollapsingHeader($"{sessionLabel}###network_venue_session");
-            ImGui.PopStyleColor();
-            if (showVenueSession)
-            {
-                DrawMutedWrapped(stats.IsActive
-                    ? "Counts represent everyone client-visible at the configured Grid venue, including you."
-                    : "Live signals are shown below, but statistics are recorded only at the configured Grid venue.");
-                ImGui.Spacing();
-                DrawNetworkMetrics(stats, visiblePeople);
-                ImGui.Spacing();
-                DrawNetworkTraffic(stats);
-                DrawNetworkHistory();
-            }
-            DrawNeonSeparator();
-            ImGui.Spacing();
-        }
-
-        ImGui.TextColored(CyberdeckTheme.Palette.Cyan, "LOCAL NETWORK");
-        if (guests.Count == 0 && localPlayer is null)
-        {
-            ImGui.TextWrapped("No local player signals detected.");
-            return;
-        }
-
-        var uiScale = GetUiScale();
-        if (!ImGui.BeginTable("network_players", 3, ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchProp))
-            return;
-
-        ImGui.TableSetupColumn("Player", ImGuiTableColumnFlags.WidthStretch, 2.0f);
-        ImGui.TableSetupColumn("World", ImGuiTableColumnFlags.WidthStretch, 1.0f);
-        ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed, 82 * uiScale);
-        ImGui.TableHeadersRow();
-
-        if (localPlayer is not null)
-            DrawNetworkPlayerRow(localPlayer, isLocal: true);
-        foreach (var guest in guests)
-            DrawNetworkPlayerRow(guest, isLocal: false);
-
-        ImGui.EndTable();
-    }
-
-    private void DrawNetworkMetrics(NetworkStatsSnapshot stats, IReadOnlyList<NetworkGuestObservation> people)
-    {
-        var worlds = people
-            .Where(guest => guest.HomeWorld != "Unknown World")
-            .Select(guest => guest.HomeWorld)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Count();
-        var dataCenters = people
-            .Where(guest => guest.DataCenter != "Unknown DC")
-            .Select(guest => guest.DataCenter)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Count();
-
-        var compact = ImGui.GetContentRegionAvail().X < (460 * GetUiScale());
-        var columns = compact ? 2 : 4;
-        if (!ImGui.BeginTable("network_metrics", columns, ImGuiTableFlags.Borders | ImGuiTableFlags.SizingStretchSame))
-            return;
-
-        ImGui.TableNextRow();
-        DrawNetworkMetricCell("VISIBLE", people.Count.ToString("00"));
-        DrawNetworkMetricCell("SESSION PEAK", stats.IsActive ? stats.PeakGuests.ToString("00") : "--");
-        if (compact)
-            ImGui.TableNextRow();
-        DrawNetworkMetricCell("HOME WORLDS", worlds.ToString("00"));
-        DrawNetworkMetricCell("DATA CENTERS", dataCenters.ToString("00"));
-        ImGui.EndTable();
-    }
-
-    private static void DrawNetworkMetricCell(string label, string value)
-    {
-        ImGui.TableNextColumn();
-        var available = ImGui.GetContentRegionAvail().X;
-        var valueSize = ImGui.CalcTextSize(value);
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0, (available - valueSize.X) * 0.5f));
-        ImGui.TextColored(CyberdeckTheme.Palette.Cyan, value);
-        var labelSize = ImGui.CalcTextSize(label);
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0, (available - labelSize.X) * 0.5f));
-        ImGui.TextDisabled(label);
-    }
-
-    private static string FormatNetworkDuration(DateTimeOffset? startedAt)
-    {
-        if (startedAt is null)
-            return "00:00";
-        var elapsed = DateTimeOffset.UtcNow - startedAt.Value;
-        return elapsed.TotalHours >= 1
-            ? $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}"
-            : $"{elapsed.Minutes:00}:{elapsed.Seconds:00}";
-    }
-
-    private void DrawNetworkTraffic(NetworkStatsSnapshot stats)
-    {
-        if (!ImGui.CollapsingHeader("TRAFFIC HISTORY"))
-            return;
-
-        var allBuckets = config.NetworkSessionHistory
-            .SelectMany(summary => summary.OccupancyBuckets ?? [])
-            .Concat(stats.OccupancyBuckets)
-            .Where(bucket => bucket.SampleCount > 0)
-            .OrderBy(bucket => bucket.StartedAtUnixMs)
-            .ToList();
-
-        ImGui.TextColored(CyberdeckTheme.Palette.TextMuted, "TRAFFIC // 10-MINUTE WINDOWS");
-        if (allBuckets.Count == 0)
-        {
-            ImGui.TextDisabled(stats.IsActive
-                ? "Collecting the first traffic window..."
-                : "No venue traffic recorded yet.");
-            return;
-        }
-
-        var nowUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        if (stats.IsActive && stats.OccupancyBuckets.Count > 0)
-        {
-            var current = stats.OccupancyBuckets[^1];
-            var currentStart = DateTimeOffset.FromUnixTimeMilliseconds(current.StartedAtUnixMs).ToLocalTime();
-            ImGui.TextColored(
-                CyberdeckTheme.Palette.Cyan,
-                $"CURRENT WINDOW // {currentStart:HH:mm}-{currentStart.AddMinutes(10):HH:mm}");
-            ImGui.TextDisabled($"Usually {FormatPeopleCount(current.AverageGuests)} // peak {FormatPeopleCount(current.PeakGuests)}");
-        }
-        else
-        {
-            var completedBuckets = allBuckets
-                .Where(bucket => bucket.StartedAtUnixMs + (10 * 60 * 1000) <= nowUnixMs)
-                .ToList();
-            var primeSource = completedBuckets.Count > 0 ? completedBuckets : allBuckets;
-            var prime = primeSource
-                .GroupBy(bucket =>
-                {
-                    var local = DateTimeOffset.FromUnixTimeMilliseconds(bucket.StartedAtUnixMs).ToLocalTime();
-                    return (local.Hour * 6) + (local.Minute / 10);
-                })
-                .Select(group => new
-                {
-                    Slot = group.Key,
-                    SampleTotal = group.Sum(bucket => bucket.SampleTotal),
-                    SampleCount = group.Sum(bucket => bucket.SampleCount),
-                    Peak = group.Max(bucket => bucket.PeakGuests),
-                })
-                .Where(group => group.SampleCount > 0)
-                .OrderByDescending(group => group.SampleTotal / (double)group.SampleCount)
-                .ThenByDescending(group => group.Peak)
-                .First();
-
-            var primeAverage = prime.SampleTotal / (double)prime.SampleCount;
-            ImGui.TextColored(
-                CyberdeckTheme.Palette.Cyan,
-                $"PRIME OBSERVED // {FormatNetworkTrafficSlot(prime.Slot)}-{FormatNetworkTrafficSlot((prime.Slot + 1) % 144)}");
-            ImGui.TextDisabled($"Usually {FormatPeopleCount(primeAverage)} // peak {FormatPeopleCount(prime.Peak)}");
-        }
-
-        IReadOnlyList<NetworkOccupancyBucket> graphBuckets;
-        if (stats.IsActive && stats.OccupancyBuckets.Count > 0)
-        {
-            graphBuckets = stats.OccupancyBuckets;
-        }
-        else
-        {
-            graphBuckets = config.NetworkSessionHistory
-                .OrderByDescending(summary => summary.EndedAtUnixMs)
-                .Select(summary => (IReadOnlyList<NetworkOccupancyBucket>)(summary.OccupancyBuckets ?? []))
-                .FirstOrDefault(candidate => candidate.Count > 0) ?? allBuckets;
-        }
-
-        DrawNetworkTrafficGraph(graphBuckets, stats.IsActive, nowUnixMs);
-    }
-
-    private void DrawNetworkTrafficGraph(
-        IReadOnlyList<NetworkOccupancyBucket> sourceBuckets,
-        bool sessionActive,
-        long nowUnixMs)
-    {
-        var uiScale = GetUiScale();
-        var availableWidth = MathF.Max(120 * uiScale, ImGui.GetContentRegionAvail().X);
-        var graphHeight = 132 * uiScale;
-        var graphMin = ImGui.GetCursorScreenPos();
-        var graphMax = graphMin + new Vector2(availableWidth, graphHeight);
-        ImGui.InvisibleButton("##network_traffic_graph", new Vector2(availableWidth, graphHeight));
-
-        var drawList = ImGui.GetWindowDrawList();
-        drawList.AddRectFilled(
-            graphMin,
-            graphMax,
-            ImGui.GetColorU32(CyberdeckTheme.WithAlpha(CyberdeckTheme.Palette.Panel, 0.92f)),
-            3 * uiScale);
-        drawList.AddRect(
-            graphMin,
-            graphMax,
-            ImGui.GetColorU32(CyberdeckTheme.WithAlpha(CyberdeckTheme.Palette.Border, 0.72f)),
-            3 * uiScale);
-
-        var plotMin = graphMin + new Vector2(31, 8) * uiScale;
-        var plotMax = graphMax - new Vector2(7, 22) * uiScale;
-        var plotWidth = MathF.Max(1, plotMax.X - plotMin.X);
-        var plotHeight = MathF.Max(1, plotMax.Y - plotMin.Y);
-        var maximumBars = Math.Max(6, Math.Min(48, (int)(plotWidth / MathF.Max(4, 6 * uiScale))));
-        var buckets = sourceBuckets.TakeLast(maximumBars).ToList();
-        var yMaximum = Math.Max(1, buckets.Max(bucket => Math.Max(bucket.PeakGuests, (int)Math.Ceiling(bucket.AverageGuests))));
-
-        var axisColor = ImGui.GetColorU32(CyberdeckTheme.WithAlpha(CyberdeckTheme.Palette.TextMuted, 0.72f));
-        var gridColor = ImGui.GetColorU32(CyberdeckTheme.WithAlpha(CyberdeckTheme.Palette.Border, 0.34f));
-        for (var division = 0; division <= 2; division++)
-        {
-            var progress = division / 2f;
-            var y = plotMax.Y - (plotHeight * progress);
-            drawList.AddLine(new Vector2(plotMin.X, y), new Vector2(plotMax.X, y), gridColor, MathF.Max(1, uiScale));
-            var value = (int)MathF.Round(yMaximum * progress);
-            var label = value.ToString();
-            var labelSize = ImGui.CalcTextSize(label);
-            drawList.AddText(
-                new Vector2(plotMin.X - labelSize.X - (5 * uiScale), y - (labelSize.Y * 0.5f)),
-                axisColor,
-                label);
-        }
-
-        drawList.AddLine(plotMin, new Vector2(plotMin.X, plotMax.Y), axisColor, MathF.Max(1, uiScale));
-        drawList.AddLine(new Vector2(plotMin.X, plotMax.Y), plotMax, axisColor, MathF.Max(1, uiScale));
-
-        var gap = MathF.Max(1, uiScale);
-        var barWidth = MathF.Max(2, (plotWidth - (gap * Math.Max(0, buckets.Count - 1))) / Math.Max(1, buckets.Count));
-        var mouse = ImGui.GetIO().MousePos;
-        var highestAverage = buckets.Max(bucket => bucket.AverageGuests);
-        for (var index = 0; index < buckets.Count; index++)
-        {
-            var bucket = buckets[index];
-            var barLeft = plotMin.X + (index * (barWidth + gap));
-            var barRight = MathF.Min(plotMax.X, barLeft + barWidth);
-            var barTop = plotMax.Y - (float)(bucket.AverageGuests / yMaximum * plotHeight);
-            var barMin = new Vector2(barLeft, barTop);
-            var barMax = new Vector2(barRight, plotMax.Y);
-            var isLive = sessionActive && bucket.StartedAtUnixMs + (10 * 60 * 1000) > nowUnixMs;
-            var isPeak = Math.Abs(bucket.AverageGuests - highestAverage) < 0.001;
-            var hovered = mouse.X >= barMin.X && mouse.X <= barMax.X && mouse.Y >= plotMin.Y && mouse.Y <= plotMax.Y;
-            var color = hovered
-                ? CyberdeckTheme.Palette.Text
-                : isLive
-                    ? CyberdeckTheme.Palette.Amber
-                    : isPeak
-                        ? CyberdeckTheme.Palette.Magenta
-                        : CyberdeckTheme.WithAlpha(CyberdeckTheme.Palette.Cyan, 0.76f);
-            drawList.AddRectFilled(barMin, barMax, ImGui.GetColorU32(color));
-
-            if (!hovered)
-                continue;
-
-            var started = DateTimeOffset.FromUnixTimeMilliseconds(bucket.StartedAtUnixMs).ToLocalTime();
-            ImGui.SetTooltip(
-                $"{started:HH:mm}-{started.AddMinutes(10):HH:mm}\n" +
-                $"Usually {FormatPeopleCount(bucket.AverageGuests)}\n" +
-                $"Peak {FormatPeopleCount(bucket.PeakGuests)}" +
-                (isLive ? "\nLive window" : string.Empty));
-        }
-
-        var firstStart = DateTimeOffset.FromUnixTimeMilliseconds(buckets[0].StartedAtUnixMs).ToLocalTime();
-        var finalEnd = DateTimeOffset.FromUnixTimeMilliseconds(buckets[^1].StartedAtUnixMs).ToLocalTime().AddMinutes(10);
-        var firstLabel = firstStart.ToString("HH:mm");
-        var finalLabel = finalEnd.ToString("HH:mm");
-        var finalLabelSize = ImGui.CalcTextSize(finalLabel);
-        drawList.AddText(new Vector2(plotMin.X, plotMax.Y + (4 * uiScale)), axisColor, firstLabel);
-        drawList.AddText(new Vector2(plotMax.X - finalLabelSize.X, plotMax.Y + (4 * uiScale)), axisColor, finalLabel);
-    }
-
-    private static string FormatNetworkTrafficSlot(int slot)
-        => $"{slot / 6:00}:{(slot % 6) * 10:00}";
-
-    private static string FormatPeopleCount(double value)
-    {
-        var rounded = Math.Max(0, (int)Math.Round(value, MidpointRounding.AwayFromZero));
-        return $"{rounded} {(rounded == 1 ? "person" : "people")}";
-    }
-
-    private void DrawNetworkHistory()
-    {
-        if (config.NetworkSessionHistory.Count == 0 ||
-            !ImGui.CollapsingHeader("SESSION HISTORY"))
-            return;
-
-        DrawMutedWrapped("Anonymous venue summaries retained for 90 days. Guest names are never saved.");
-        foreach (var summary in config.NetworkSessionHistory
-                     .OrderByDescending(item => item.EndedAtUnixMs)
-                     .Take(8))
-        {
-            var started = DateTimeOffset.FromUnixTimeMilliseconds(summary.StartedAtUnixMs).ToLocalTime();
-            var ended = DateTimeOffset.FromUnixTimeMilliseconds(summary.EndedAtUnixMs).ToLocalTime();
-            var duration = ended - started;
-            var durationText = duration.TotalHours >= 1
-                ? $"{(int)duration.TotalHours:00}:{duration.Minutes:00}"
-                : $"{Math.Max(0, duration.Minutes):00}:{Math.Max(0, duration.Seconds):00}";
-            ImGui.TextUnformatted($"{ended:MMM dd HH:mm} // {durationText} // {summary.UniqueGuests:00} unique // peak {summary.PeakGuests:00}");
-            ImGui.TextDisabled($"Usually {FormatPeopleCount(summary.AverageGuests)} // {summary.WorldsRepresented:00} worlds // {summary.DataCentersRepresented:00} data centers");
-        }
-        if (ImGui.SmallButton("Clear History"))
-        {
-            config.NetworkSessionHistory.Clear();
-            config.Save();
-            SetTransientFeedback("NETWORK HISTORY CLEARED");
-        }
-        ImGui.Spacing();
-    }
-
-    private void DrawNetworkPlayerRow(NetworkGuestObservation guest, bool isLocal)
-    {
-
-        ImGui.TableNextRow();
-        ImGui.TableSetColumnIndex(0);
-        if (isLocal)
-        {
-            ImGui.PushStyleColor(ImGuiCol.Text, CyberdeckTheme.Palette.Cyan);
-        }
-        else if (guest.IsFriend)
-        {
-            var glow = config.ReduceMotion
-                ? 1.0f
-                : 0.80f + MathF.Sin((float)ImGui.GetTime() * 3.0f) * 0.20f;
-            ImGui.PushStyleColor(ImGuiCol.Text, CyberdeckTheme.WithAlpha(CyberdeckTheme.Palette.Amber, glow));
-        }
-        var playerLabel = isLocal
-            ? $"YOU // {guest.Player.Name.TextValue}"
-            : guest.IsFriend
-                ? $"★ {guest.Player.Name.TextValue}"
-                : guest.Player.Name.TextValue;
-        if (ImGui.Selectable($"{playerLabel}##network_{guest.Identity}"))
-            PluginService.Targets.Target = guest.Player;
-        if (isLocal)
-        {
-            ImGui.PopStyleColor();
-            DrawHoverTooltip("Local player // host // excluded from guest statistics");
-        }
-        else if (guest.IsFriend)
-        {
-            ImGui.PopStyleColor();
-            DrawHoverTooltip("★ Friend");
-        }
-
-        ImGui.TableSetColumnIndex(1);
-        ImGui.TextUnformatted(guest.HomeWorld);
-
-        ImGui.TableSetColumnIndex(2);
-        var hasStatus = false;
-        if (guest.HasWeapon)
-        {
-            DrawNetworkStatusIcon(
-                "weapon.png",
-                "Weapon",
-                guest.OffhandOut ? "Weapon/offhand drawn" : "Weapon drawn",
-                CyberdeckTheme.Palette.Amber);
-            hasStatus = true;
-        }
-        if (!string.IsNullOrWhiteSpace(guest.MinionName))
-        {
-            if (hasStatus)
-                ImGui.SameLine();
-            DrawNetworkStatusIcon(
-                "minion.png",
-                "Minion",
-                $"Visible minion: {guest.MinionName}",
-                CyberdeckTheme.Palette.Cyan);
-            hasStatus = true;
-        }
-        if (guest.IsPartyMember)
-        {
-            if (hasStatus)
-                ImGui.SameLine();
-            ImGui.TextColored(CyberdeckTheme.Palette.Success, "P");
-            DrawHoverTooltip("Party member");
-            hasStatus = true;
-        }
-        if (!hasStatus)
-            ImGui.TextDisabled("—");
-    }
-
     private static bool IsVenueMannequinInRange(ModMapping mapping)
     {
         var mannequinFallbackCandidates = 0;
@@ -3615,22 +3241,6 @@ internal sealed partial class CyberdeckWindow
                (string.Equals(normalizedObject, normalizedTarget, StringComparison.OrdinalIgnoreCase) ||
                 normalizedObject.Contains(normalizedTarget, StringComparison.OrdinalIgnoreCase) ||
                 normalizedTarget.Contains(normalizedObject, StringComparison.OrdinalIgnoreCase));
-    }
-
-    private void DrawNetworkStatusIcon(string imageName, string fallbackText, string tooltip, Vector4 tint)
-    {
-        var wrap = GetTextureWrap(imageName);
-        if (wrap is not null)
-        {
-            var maxSize = 18 * GetUiScale();
-            var scale = MathF.Min(maxSize / MathF.Max(1, wrap.Width), maxSize / MathF.Max(1, wrap.Height));
-            var size = new Vector2(wrap.Width * scale, wrap.Height * scale);
-            ImGui.Image(wrap.Handle, size, Vector2.Zero, Vector2.One, tint);
-        }
-        else
-            ImGui.TextUnformatted(fallbackText);
-
-        DrawHoverTooltip(tooltip);
     }
 
     private void DrawIntrusionView()
@@ -4156,6 +3766,15 @@ internal sealed partial class CyberdeckWindow
         ImGui.Spacing();
         DrawNeonSeparator();
         ImGui.Spacing();
+
+        if (IsVenueManager())
+        {
+            DrawSettingsGroupHeader("GUEST LOG");
+            DrawGuestLogSettings();
+            ImGui.Spacing();
+            DrawNeonSeparator();
+            ImGui.Spacing();
+        }
 
         DrawSettingsGroupHeader("INTERFACE");
         DrawInterfaceSettings();

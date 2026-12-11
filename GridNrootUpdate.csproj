@@ -7,8 +7,40 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <Version>2.0.7</Version>
+    <Version>2.1.0</Version>
   </PropertyGroup>
+
+  <!-- The tests are a project of their own, linking the guest log's model; see tests/GuestLogTests. -->
+  <ItemGroup>
+    <Compile Remove="tests/**" />
+  </ItemGroup>
+
+  <!-- PropBuilder, which makes the venue props' model and texture files, is a console tool of its own; see tools/PropBuilder. -->
+  <ItemGroup>
+    <Compile Remove="tools/**" />
+    <None Remove="tools/**" />
+  </ItemGroup>
+
+  <!-- The card table's model and textures, built by tools/PropBuilder into WorldProps/Assets, embedded as props/<file name>; see CardTables.cs. -->
+  <ItemGroup>
+    <EmbeddedResource Include="WorldProps\Assets\*.mdl;WorldProps\Assets\*.tex.gz" LogicalName="props/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The pool table's models (a table per cloth, the balls, the cues) and textures, built by tools/PropBuilder into WorldProps/Assets/Pool, embedded as pool/<file name>; see PoolTables.cs. -->
+  <ItemGroup>
+    <EmbeddedResource Include="WorldProps\Assets\Pool\*.mdl;WorldProps\Assets\Pool\*.tex.gz" LogicalName="pool/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The DJ truss's moving head (base, yoke, head, its lenses) and its textures, built by tools/PropBuilder (movinghead) into WorldProps/Assets/Stage, embedded as stage/<file name>; see Stage/StageRig.cs. -->
+  <ItemGroup>
+    <EmbeddedResource Include="WorldProps\Assets\Stage\*.mdl;WorldProps\Assets\Stage\*.tex.gz;WorldProps\Assets\Stage\*.json" LogicalName="stage/%(Filename)%(Extension)" />
+    <!-- The VFX project's beam, laser, lens and haze effects, copied in by tools/embed-stage-effects.ps1; see Stage/StageEffectFiles.cs. -->
+    <EmbeddedResource Include="WorldProps\Assets\Stage\Effects\*.gz;WorldProps\Assets\Stage\Effects\effects.json" LogicalName="stageeffects/%(Filename)%(Extension)" />
+    <!-- The deck's own effects beside the VFX project's (the admin window's fireworks, built by tools/FireworkSound), listed in deck_effects.json: a folder tools/embed-stage-effects.ps1 never touches. -->
+    <EmbeddedResource Include="WorldProps\Assets\Stage\DeckEffects\*.gz;WorldProps\Assets\Stage\DeckEffects\deck_effects.json" LogicalName="stageeffects/%(Filename)%(Extension)" />
+    <!-- The sounds the deck plays itself: the fireworks' volley and the countdown's pips (tools/FireworkSound; Stage/StageSounds.cs). -->
+    <EmbeddedResource Include="WorldProps\Assets\Stage\DeckSounds\*.wav.gz" LogicalName="stagesounds/%(Filename)%(Extension)" />
+  </ItemGroup>
 
   <ItemGroup>
     <Content Include="GridNrootUpdate.json" CopyToOutputDirectory="PreserveNewest" />
@@ -31,18 +63,23 @@
        every build compiles it against the DLL just built and puts
        GridArcade.dll next to the plugin, for a dev plugin to load and for the
        release package to carry. When it is not, this builds and runs without
-       the arcade. -->
+       the arcade.
+
+       It is built against the DLL just compiled (in obj), and put beside the plugin before that DLL is: a dev plugin
+       reloads as soon as its DLL changes, and the deck reads GridArcade.dll only as it loads, so a module arriving
+       after the DLL would not be seen until the next reload. A module that fails to build stops the build before
+       the DLL changes, so the game never reloads the new deck with the old module. -->
   <PropertyGroup>
     <GridArcadeProject>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\grid_arcade\GridArcade.csproj'))</GridArcadeProject>
   </PropertyGroup>
 
-  <Target Name="BuildArcadeModule" AfterTargets="Build" Condition="Exists('$(GridArcadeProject)')">
+  <Target Name="BuildArcadeModule" BeforeTargets="CopyFilesToOutputDirectory" Condition="Exists('$(GridArcadeProject)')">
     <PropertyGroup>
-      <_GridArcadeProperties>Configuration=$(Configuration);GridNrootUpdateAssembly=$(TargetPath)</_GridArcadeProperties>
+      <_GridArcadeAgainst>@(IntermediateAssembly->'%(FullPath)')</_GridArcadeAgainst>
     </PropertyGroup>
     <!-- Build in the module's directory so compiler source paths resolve there. -->
     <Exec WorkingDirectory="$([System.IO.Path]::GetDirectoryName('$(GridArcadeProject)'))"
-          Command="dotnet build &quot;$(GridArcadeProject)&quot; -c $(Configuration) -p:GridNrootUpdateAssembly=&quot;$(TargetPath)&quot;" />
+          Command="dotnet build &quot;$(GridArcadeProject)&quot; -c $(Configuration) -p:GridNrootUpdateAssembly=&quot;$(_GridArcadeAgainst)&quot;" />
     <Copy SourceFiles="$([System.IO.Path]::GetDirectoryName('$(GridArcadeProject)'))\bin\$(Configuration)\GridArcade.dll" DestinationFolder="$(OutDir)" />
   </Target>
 

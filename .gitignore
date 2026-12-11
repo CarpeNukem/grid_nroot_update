@@ -15,6 +15,11 @@ obj/
 # Plugin cache/output
 cache/
 
+# PropBuilder's previews (PNGs and OBJs beside the built venue props)
+WorldProps/Assets/build/
+WorldProps/Assets/Pool/build/
+WorldProps/Assets/Stage/build/
+
 # Cloudflare backend (backend/)
 node_modules/
 backend/.wrangler/
@@ -28,6 +33,3 @@ backend/dist/
 # from whatever source file was used to make them.
 backend/test/fixtures/*.mp4
 backend/test/fixtures/*.gif
-
-# Local editor and tool settings
-.claude/

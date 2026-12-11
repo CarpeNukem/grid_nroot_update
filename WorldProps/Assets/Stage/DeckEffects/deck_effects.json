@@ -1,0 +1,6 @@
+{
+  "from": "tools/FireworkSound/build_firework_sound.py",
+  "files": {
+    "vfx/gridstage/stage_firework_ec78a530d335.avfx": "stage_firework_ec78a530d335.avfx"
+  }
+}

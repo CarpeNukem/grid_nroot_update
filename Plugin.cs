@@ -66,13 +66,34 @@ public sealed class Plugin : IDalamudPlugin
     private readonly GitHubReleaseClient github = new();
     private readonly SemaphoreSlim operationGate = new(1, 1);
     private readonly UpdateUiStateStore updateUiState = new();
-    private readonly NetworkStatsTracker networkStatsTracker;
+
+    /// <summary>The managers' visitor log. Records on a venue manager's deck only; see <see cref="GuestLogService"/>.</summary>
+    private readonly GuestLogService guestLog;
+
+    /// <summary>Whether the player is at the venue, through loading screens, on every deck.</summary>
+    private readonly VenuePresenceLatch venueLatch = new();
     private readonly CatalogService catalogService;
     private readonly BroadcastAlert broadcastAlert;
     private readonly RemoteAssetCache remoteAssets;
     private readonly PenumbraIpc penumbra;
     private readonly CyberdeckWindow cyberdeckWindow;
     private readonly VenueZones venueZones;
+
+    /// <summary>The Grid's own card table, drawn on the Everkeep Dining Tables that open the card room; see <see cref="CardTables"/>.</summary>
+    private readonly CardTables cardTables;
+
+    /// <summary>The arcade's pool table, drawn on the Billiard Tables that open it, with the game on the pool window; see <see cref="PoolTables"/>.</summary>
+    private readonly PoolTables poolTables;
+
+    /// <summary>Stage Control: the music the deck hears, and the stage's lights that follow it; made at the venue or on a stage command. See <see cref="Stage.StageControl"/>.</summary>
+    private Stage.StageControl? stage;
+
+    private Stage.StageControl StageControl => stage ??= new Stage.StageControl(
+        () => CyberdeckTheme.ResolveUiScale(Config.UiScale),
+        () => lastVenuePresence == VenuePresence.Confirmed,
+        arcadeLink,
+        () => CurrentCharacter() is { } me ? $"{me.Name}@{me.World}" : null,
+        Config);
 
     /// <summary>The closed arcade module, when it shipped beside the plugin; see <see cref="ArcadeModule"/>.</summary>
     private readonly IGridArcade? arcade;
@@ -141,7 +162,7 @@ public sealed class Plugin : IDalamudPlugin
     private TaskCompletionSource<string>? pendingModAdded;
     private bool? cachedPenumbraAvailable;
     private long lastPenumbraAvailableCheckTick;
-    private long nextNetworkStatsSampleAt;
+    private long nextVenueSampleAt;
     private volatile bool disposed;
 
     public Plugin(IDalamudPluginInterface pluginInterface)
@@ -157,7 +178,11 @@ public sealed class Plugin : IDalamudPlugin
             string.IsNullOrWhiteSpace(primaryMapping.LastAppliedVersion) ? "none" : NormalizeVersionForComparison(primaryMapping.LastAppliedVersion));
         Config.Save();
         updateUiState.Initialize(primaryMapping.LastAppliedVersion);
-        networkStatsTracker = new NetworkStatsTracker(Config);
+        guestLog = new GuestLogService(
+            Config,
+            pluginInterface.ConfigDirectory.FullName,
+            // The staff profiles, and the crew the stage hall told a manager's deck (DJs and staff from admin).
+            () => (cyberdeckWindow?.StaffCharacterNames() ?? []).Concat(Config.CrewCharacterNames));
         catalogService = new CatalogService(Config, pluginInterface.ConfigDirectory.FullName);
         remoteAssets = new RemoteAssetCache(pluginInterface.ConfigDirectory.FullName);
 
@@ -177,11 +202,14 @@ public sealed class Plugin : IDalamudPlugin
             OnVenueFurnitureSettingChanged,
             IsPenumbraAvailable,
             () => UpdateStatus,
-            () => networkStatsTracker.Snapshot,
+            () => venueLatch.IsAtVenue,
+            guestLog,
             () => catalogService.Snapshot,
             catalogService.RequestRefresh,
             catalogService.RequestRefreshIfOlderThan,
             remoteAssets);
+        // The deck's own stage effects level on its home screen, so guests never need /grid stage (the owner, 2026-12-11).
+        cyberdeckWindow.DrawStageSettings = () => Stage.StageEffectsRow.Draw(Config, CyberdeckTheme.ResolveUiScale(Config.UiScale));
 
         arcadeScoreboard = new ArcadeScoreboard(Config, catalogService);
         arcadeLink = new ArcadeRelayLink(Config);
@@ -201,6 +229,17 @@ public sealed class Plugin : IDalamudPlugin
             OpenVenueZone,
             CloseVenueZone,
             IsVenueZoneOpen);
+
+        // On the same tables, in the same places, as the CARDS zones: at the venue (or wherever the zones are shown
+        // for a try-out), while the arcade module has card games.
+        cardTables = new CardTables(
+            () => (venueZones.ShowAnywhere || lastVenuePresence == VenuePresence.Confirmed) &&
+                  arcade is IGridArcadeCards { CardGames.Count: > 0 });
+
+        // On the same tables as the POOL zones, while the arcade module has the pool table: its cloth, and its game.
+        poolTables = new PoolTables(
+            () => (venueZones.ShowAnywhere || lastVenuePresence == VenuePresence.Confirmed) && arcade is IGridArcadePool,
+            () => arcade as IGridArcadePoolView);
 
         remoteAssets.LoadExisting();
         broadcastAlert = new BroadcastAlert(Config, OpenMainUi);
@@ -253,10 +292,38 @@ public sealed class Plugin : IDalamudPlugin
         disposed = true;
         lifetime.Cancel();
         PluginService.Framework.Update -= OnFrameworkUpdate;
+        try
+        {
+            // Before anything else goes: the tables it stands are the game's objects, and the game never removes them itself.
+            cardTables.Dispose();
+        }
+        catch (Exception exception)
+        {
+            PluginService.Log.Warning(exception, "Could not take the card tables down.");
+        }
+
+        try
+        {
+            poolTables.Dispose();
+        }
+        catch (Exception exception)
+        {
+            PluginService.Log.Warning(exception, "Could not take the pool tables down.");
+        }
+
+        try
+        {
+            stage?.Dispose();
+        }
+        catch (Exception exception)
+        {
+            PluginService.Log.Warning(exception, "Could not take the stage down.");
+        }
+
         PluginService.ClientState.TerritoryChanged -= OnTerritoryChanged;
         PluginService.ClientState.Login -= OnLogin;
         PluginService.ClientState.Logout -= OnLogout;
-        networkStatsTracker.FinalizeSession(DateTimeOffset.UtcNow);
+        guestLog.Dispose();
         PluginService.Chat.ChatMessage -= OnChatMessage;
         if (modAddedSubscribed)
             penumbra.UnsubscribeModAdded(OnPenumbraModAdded);
@@ -382,6 +449,14 @@ public sealed class Plugin : IDalamudPlugin
                 cyberdeckWindow.OpenCipherVault();
                 PluginService.Chat.Print("Opening the Cipher Vault terminal.", "TheGrid");
                 break;
+            case "stage":
+                // The STAGE window: a DJ's or a manager's presets, and everyone's music settings.
+                StageControl.Panel.Open();
+                break;
+            case "admin" when Stage.StageControl.IsOwner():
+                // ADMIN: the owner's own moments (the fireworks); to anyone else a command that does not exist.
+                StageControl.Admin.Open();
+                break;
 #if DEBUG
             case "debug":
                 HandleDebugCommand(split.Length > 1 ? split[1] : string.Empty);
@@ -400,7 +475,7 @@ public sealed class Plugin : IDalamudPlugin
     };
 
     private static string SubcommandList(bool manager)
-        => manager ? "update, repair, config, vault, pool, cards, blackjack, holdem, blackice" : "update, repair, config";
+        => manager ? "update, repair, config, stage, vault, pool, cards, blackjack, holdem, blackice" : "update, repair, config, stage";
 
     private static void PrintUnknownCommand(string args, bool manager)
         => PluginService.Chat.PrintError(
@@ -428,6 +503,38 @@ public sealed class Plugin : IDalamudPlugin
 
             arcade.Open(cabinet);
             PluginService.Chat.Print($"DEBUG: Arcade cabinet {cabinet} ({title}) opened without its zone.", "TheGrid");
+            return;
+        }
+
+        // Stage Control's debug window and commands are the owner's (2026-12-10); everyone else gets the STAGE window.
+        if (command.StartsWith("stage", StringComparison.Ordinal) && !Stage.StageControl.IsOwner())
+        {
+            StageControl.Panel.Open();
+            PluginService.Chat.Print("Opening STAGE (/grid stage). Stage Control's debug window is the owner's.", "TheGrid");
+            return;
+        }
+
+        if (command.StartsWith("stage-floor", StringComparison.Ordinal))
+        {
+            PluginService.Chat.Print($"DEBUG: Dance floor: {StageControl.Floor.Command(command["stage-floor".Length..].Trim())}", "TheGrid");
+            return;
+        }
+
+        if (command.StartsWith("stage-light", StringComparison.Ordinal))
+        {
+            PluginService.Chat.Print($"DEBUG: Stage light: {StageControl.Light.Command(command["stage-light".Length..].Trim())}", "TheGrid");
+            return;
+        }
+
+        if (command.StartsWith("stage-rig", StringComparison.Ordinal))
+        {
+            PluginService.Chat.Print($"DEBUG: Stage rig: {StageControl.Rig.Command(command["stage-rig".Length..].Trim())}", "TheGrid");
+            return;
+        }
+
+        if (command == "stage")
+        {
+            StageControl.Window.Open();
             return;
         }
 
@@ -483,6 +590,34 @@ public sealed class Plugin : IDalamudPlugin
                 foreach (var line in venueZones.DescribeFurniture())
                     PluginService.Chat.Print($"DEBUG: Furniture: {line}", "TheGrid");
                 break;
+            case "tables":
+                foreach (var line in cardTables.Status().Split('\n'))
+                    PluginService.Chat.Print($"DEBUG: Card tables: {line}", "TheGrid");
+                break;
+            case "tables-toggle":
+                cardTables.Enabled = !cardTables.Enabled;
+                PluginService.Chat.Print(
+                    cardTables.Enabled
+                        ? "DEBUG: Card-table look on: the Grid's table stands on the Everkeep Dining Tables that open the card room."
+                        : "DEBUG: Card-table look off: the dining tables show again.",
+                    "TheGrid");
+                break;
+            case "pool-tables":
+                foreach (var line in poolTables.Status().Split('\n'))
+                    PluginService.Chat.Print($"DEBUG: Pool tables: {line}", "TheGrid");
+                break;
+            case "pool-tables-toggle":
+                poolTables.Enabled = !poolTables.Enabled;
+                PluginService.Chat.Print(
+                    poolTables.Enabled
+                        ? "DEBUG: Pool-table look on: the arcade's pool table stands on the Billiard Tables, with your cloth and your game."
+                        : "DEBUG: Pool-table look off: the billiard tables show again.",
+                    "TheGrid");
+                break;
+            case "guests":
+                foreach (var line in guestLog.Describe())
+                    PluginService.Chat.Print($"DEBUG: Guests: {line}", "TheGrid");
+                break;
             case "zones-anywhere":
                 venueZones.ShowAnywhere = !venueZones.ShowAnywhere;
                 PluginService.Chat.Print(
@@ -493,7 +628,7 @@ public sealed class Plugin : IDalamudPlugin
                 break;
             default:
                 PluginService.Chat.PrintError(
-                    "Debug usage: /grid debug tarot-invite | tarot-next | tarot-host | tarot-reset | tarot | blackice-clear | vault-s-clear | vault-a-clear | vault-b-clear | vault-c-clear | vending | arcade 1-6 | zones | furniture | zones-anywhere",
+                    "Debug usage: /grid debug tarot-invite | tarot-next | tarot-host | tarot-reset | tarot | blackice-clear | vault-s-clear | vault-a-clear | vault-b-clear | vault-c-clear | vending | arcade 1-6 | zones | furniture | tables | tables-toggle | pool-tables | pool-tables-toggle | stage | stage-light [spot | point | shadows | off | status] | stage-rig [here | stage | probe | off | status] | guests | zones-anywhere",
                     "TheGrid");
                 break;
         }
@@ -621,10 +756,32 @@ public sealed class Plugin : IDalamudPlugin
     private void OpenConfigUi()
         => cyberdeckWindow.OpenSettings();
 
+    // Each part's time a frame, for Stage Control's PERFORMANCE section (FrameCost).
+    private static readonly int CostUpdate = FrameCost.Slot("Deck: update"), CostZones = FrameCost.Slot("Deck: venue zones"),
+        CostDeckWindow = FrameCost.Slot("Deck: windows"), CostStageWindows = FrameCost.Slot("Stage: windows"),
+        CostArcade = FrameCost.Slot("Arcade: windows, games");
+
     private void DrawUi()
     {
+        // With the game's UI hidden, the game only lets the deck draw when Stage Control asked to stay up: then it alone
+        // draws, and the rest of the deck hides as before.
+        if (stage is { KeepWhenUiHidden: true } && Stage.StageControl.GameUiHidden)
+        {
+            try
+            {
+                using var stageCost = FrameCost.Measure(CostStageWindows);
+                stage.Draw();
+            }
+            catch (Exception exception)
+            {
+                PluginService.Log.Debug(exception, "Could not draw Stage Control.");
+            }
+            return;
+        }
+
         try
         {
+            using var zonesCost = FrameCost.Measure(CostZones);
             venueZones.Draw();
         }
         catch (Exception exception)
@@ -632,10 +789,22 @@ public sealed class Plugin : IDalamudPlugin
             PluginService.Log.Debug(exception, "Could not draw the venue zones.");
         }
 
-        cyberdeckWindow.Draw();
+        using (FrameCost.Measure(CostDeckWindow))
+            cyberdeckWindow.Draw();
 
         try
         {
+            using var stageCost = FrameCost.Measure(CostStageWindows);
+            stage?.Draw();
+        }
+        catch (Exception exception)
+        {
+            PluginService.Log.Debug(exception, "Could not draw Stage Control.");
+        }
+
+        try
+        {
+            using var arcadeCost = FrameCost.Measure(CostArcade);
             arcade?.Draw();
         }
         catch (Exception exception)
@@ -708,7 +877,8 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnLogout(int _, int __)
     {
-        networkStatsTracker.FinalizeSession(DateTimeOffset.UtcNow);
+        guestLog.OnLogout();
+        venueLatch.Reset();
         // No reload on the way out — there is nothing on screen to reload.
         RemoveVenueFurniture();
     }
@@ -764,6 +934,7 @@ public sealed class Plugin : IDalamudPlugin
         if (disposed)
             return;
 
+        using var cost = FrameCost.Measure(CostUpdate);
         var startReconcile = false;
         var forceDownload = false;
         var announce = false;
@@ -785,23 +956,24 @@ public sealed class Plugin : IDalamudPlugin
             _ = Task.Run(() => ReconcileAsync(forceDownload, announce));
 
         var nowTick = Environment.TickCount64;
-        if (nowTick >= nextNetworkStatsSampleAt)
+        if (nowTick >= nextVenueSampleAt)
         {
-            nextNetworkStatsSampleAt = nowTick + 1000;
+            nextVenueSampleAt = nowTick + 1000;
             try
             {
+                var now = DateTimeOffset.UtcNow;
                 var presence = GetVenuePresence();
                 lastVenuePresence = presence;
-                var people = presence == VenuePresence.Confirmed
-                    ? NetworkGuestScanner.Capture()
-                    : [];
-                if (presence == VenuePresence.Confirmed && NetworkGuestScanner.CaptureLocal() is { } localPlayer)
-                    people.Insert(0, localPlayer);
-                networkStatsTracker.Update(presence, people, DateTimeOffset.UtcNow);
+                // At the venue the stage follows the venue's show and listens to the music by itself (the owner,
+                // 2026-12-10), so Stage Control is made there, not only on a stage command.
+                if (presence == VenuePresence.Confirmed && stage is null)
+                    _ = StageControl;
+                venueLatch.Update(presence, now);
+                guestLog.Sample(presence, now);
             }
             catch (Exception ex)
             {
-                PluginService.Log.Debug(ex, "Could not sample Grid venue network statistics.");
+                PluginService.Log.Debug(ex, "Could not sample the venue.");
             }
         }
     }
