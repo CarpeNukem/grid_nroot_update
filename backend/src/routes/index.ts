@@ -16,6 +16,7 @@ import { pageDetailRoute, pageListRoute } from "./public/pages.js";
 import { poolConnectRoute } from "./public/pool.js";
 import { profileDetailRoute, profileListRoute } from "./public/profiles.js";
 import { robotsRoute, siteRoute } from "./public/site.js";
+import { stageConnectRoute } from "./public/stage.js";
 import type { Route } from "./router.js";
 
 /**
@@ -56,6 +57,9 @@ export const routes: readonly Route[] = [
 
 	// A WebSocket into the card hall, where the hall deals.
 	cardsConnectRoute,
+
+	// A WebSocket into the stage hall, for the show every deck at the venue plays.
+	stageConnectRoute,
 
 	// grid.nroot.io/s/<code>. Made in admin, followed by anyone.
 	shortLinkRoute,

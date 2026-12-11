@@ -1,14 +1,15 @@
-import { etagFor } from "./http.js";
+import type { CatalogBody } from "./data/catalog.js";
 
 /**
  * An edge cache in front of the expensive public reads.
  *
- * The deck polls `/v1/catalog` once a minute for as long as it is loaded, and
- * every one of those requests ran four D1 queries and hashed the result — a 304
- * cost exactly as much database work as a 200, because the tag is computed from
- * the body and the body has to be built to compute it. A hundred decks left
- * running is 144,000 requests a day, and the rows read grow with the catalogue,
- * so the bill multiplies as the venue publishes more rather than staying flat.
+ * Written when decks polled `/v1/catalog` once a minute, so a busy data centre
+ * saw the same request many times within a window. Decks now check on opening
+ * and once an hour, spread over dozens of data centres, and this cache almost
+ * never hits: in a week of production logs in December 2026, fewer than one
+ * check in a hundred. What keeps a check cheap now is the stored catalogue
+ * behind it (src/data/catalog.ts), one D1 row instead of a rebuild. This stays
+ * in front because the hits it does get cost no database work at all.
  *
  * Every caller wants identical bytes — these reads are unauthenticated and vary
  * by nothing — so one computation can serve all of them. `Cache-Control` alone
@@ -16,8 +17,8 @@ import { etagFor } from "./http.js";
  * own, so the cache is written and read here explicitly.
  *
  * What this does not do is make responses stale beyond the window below. The
- * entry expires on its own, which also covers the case a revision counter would
- * get wrong: a scheduled broadcast becomes visible with no write to notice.
+ * entry expires on its own, so the stored catalogue's own rules about when it
+ * is current are never stretched by more than that.
  */
 
 /**
@@ -32,10 +33,8 @@ import { etagFor } from "./http.js";
 export const PUBLIC_READ_EDGE_TTL_SECONDS = 30;
 
 /** A body that is ready to serve, however it was obtained. */
-export interface TaggedBody {
-	readonly serialized: string;
-	readonly etag: string;
-	/** False when this request had to build it. Reported in the request log. */
+export interface TaggedBody extends CatalogBody {
+	/** False when the edge did not have it. Reported in the request log. */
 	readonly cached: boolean;
 }
 
@@ -54,7 +53,7 @@ const cacheKeyFor = (request: Request): Request => {
 };
 
 /**
- * Serves a public read from the edge cache, building it only on a miss.
+ * Serves a public read from the edge cache, fetching it only on a miss.
  *
  * The cached entry holds the JSON and its ETag and nothing else: the response
  * the caller receives is always constructed fresh, so it carries this request's
@@ -62,7 +61,7 @@ const cacheKeyFor = (request: Request): Request => {
  */
 export async function cachedRead(
 	request: Request,
-	build: () => Promise<unknown>,
+	fetchBody: () => Promise<CatalogBody>,
 ): Promise<TaggedBody> {
 	const cache = typeof caches === "undefined" ? undefined : caches.default;
 	const key = cacheKeyFor(request);
@@ -75,8 +74,7 @@ export async function cachedRead(
 		}
 	}
 
-	const serialized = JSON.stringify(await build());
-	const etag = await etagFor(serialized);
+	const { serialized, etag } = await fetchBody();
 
 	if (cache !== undefined) {
 		// The stored copy carries the edge lifetime, which is shorter than what

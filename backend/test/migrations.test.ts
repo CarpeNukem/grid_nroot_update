@@ -169,6 +169,47 @@ describe("arcade_scores", () => {
 	});
 });
 
+describe("crew", () => {
+	it("has the documented columns", async () => {
+		expect(await columnsOf("crew")).toEqual([
+			"id",
+			"character_name",
+			"role",
+			"note",
+			"published",
+			"created_at",
+			"updated_at",
+			"updated_by",
+		]);
+	});
+
+	it("keeps each character once, whatever the case", async () => {
+		expect(await indexesOf("crew")).toContain("crew_character");
+
+		const insert = (id: string, name: string) =>
+			env.DB.prepare(
+				"INSERT INTO crew (id, character_name, role, created_at, updated_at) VALUES (?, ?, 'dj', 'now', 'now')",
+			)
+				.bind(id, name)
+				.run();
+
+		await insert("first-row", "Case Test@Raiden");
+		await expect(insert("second-row", "CASE TEST@Raiden")).rejects.toThrow();
+		await env.DB.prepare("DELETE FROM crew WHERE id = 'first-row'").run();
+	});
+
+	it("starts a row on, and knows only DJs and staff", async () => {
+		const { results } = await env.DB.prepare("PRAGMA table_info(crew)").all<ColumnInfo>();
+		expect(results.find((column) => column.name === "published")?.dflt_value).toBe("1");
+
+		await expect(
+			env.DB.prepare(
+				"INSERT INTO crew (id, character_name, role, created_at, updated_at) VALUES ('bad-role', 'Bad Role@Raiden', 'manager', 'now', 'now')",
+			).run(),
+		).rejects.toThrow();
+	});
+});
+
 describe.each(["profiles", "menu_items", "news_posts"])("%s publication flag", (table) => {
 	it("defaults to unpublished", async () => {
 		const { results } = await env.DB.prepare(`PRAGMA table_info(${table})`).all<ColumnInfo>();

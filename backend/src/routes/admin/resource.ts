@@ -1,8 +1,10 @@
 import { assertNoUnknownFields, assertObject, optionalBool } from "../../data/validation.js";
 import { jsonResponse, readJsonBody } from "../../http.js";
+import { logUnhandledError } from "../../observability/log.js";
 import { requireAdmin } from "../../security/auth.js";
 import { ApiError, ErrorCode, type ErrorCode as ErrorCodeType } from "../../security/errors.js";
 import { assertIdentifier } from "../../security/validate.js";
+import type { Env } from "../../types.js";
 import type { Route } from "../router.js";
 
 /**
@@ -38,6 +40,12 @@ export interface AdminResourceConfig<TInput, TRow> {
 		now: string,
 		editor: string,
 	) => Promise<boolean>;
+	/**
+	 * Runs after a write has gone through: a create, an update, a delete, or
+	 * switching a record on or off. The crew list tells the stage hall with
+	 * it. A failure is logged, and fails nothing: the write has happened.
+	 */
+	readonly afterChange?: (env: Env) => Promise<void>;
 }
 
 export function adminRoutesFor<TInput, TRow>(
@@ -46,6 +54,18 @@ export function adminRoutesFor<TInput, TRow>(
 	const base = `/v1/admin/${config.segment}`;
 	const notFound = (): ApiError =>
 		new ApiError(404, config.notFoundCode, `That ${config.label} does not exist.`);
+
+	const changed = async (env: Env, requestId: string): Promise<void> => {
+		if (config.afterChange === undefined) {
+			return;
+		}
+
+		try {
+			await config.afterChange(env);
+		} catch (error) {
+			logUnhandledError(requestId, base, error);
+		}
+	};
 
 	/** Admin reads return the storage row, including `published` and audit fields. */
 	const listRoute: Route = {
@@ -93,6 +113,7 @@ export function adminRoutesFor<TInput, TRow>(
 
 			const now = new Date().toISOString();
 			await config.upsert(env.DB, input, now, admin.email);
+			await changed(env, requestId);
 
 			return jsonResponse(
 				{ item: await config.get(env.DB, id) },
@@ -113,6 +134,7 @@ export function adminRoutesFor<TInput, TRow>(
 
 			const now = new Date().toISOString();
 			await config.upsert(env.DB, input, now, admin.email);
+			await changed(env, requestId);
 
 			return jsonResponse({ item: await config.get(env.DB, id) }, { requestId, cors });
 		},
@@ -128,6 +150,7 @@ export function adminRoutesFor<TInput, TRow>(
 			if (!(await config.remove(env.DB, id))) {
 				throw notFound();
 			}
+			await changed(env, requestId);
 
 			return jsonResponse({ id, deleted: true }, { requestId, cors });
 		},
@@ -148,6 +171,7 @@ export function adminRoutesFor<TInput, TRow>(
 			if (!(await config.setPublished(env.DB, id, published, now, admin.email))) {
 				throw notFound();
 			}
+			await changed(env, requestId);
 
 			return jsonResponse({ item: await config.get(env.DB, id) }, { requestId, cors });
 		},

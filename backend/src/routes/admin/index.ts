@@ -1,4 +1,11 @@
 import {
+	deleteCrewMember,
+	getCrewMember,
+	listAllCrew,
+	setCrewMemberOn,
+	upsertCrewMember,
+} from "../../data/crew.js";
+import {
 	deleteMenuItem,
 	getMenuItem,
 	listAllMenuItems,
@@ -27,17 +34,19 @@ import {
 	upsertProfile,
 } from "../../data/profiles.js";
 import {
+	parseCrewInput,
 	parseMenuItemInput,
 	parseNewsPostInput,
 	parsePageInput,
 	parseProfileInput,
 } from "../../data/validation.js";
 import { ErrorCode } from "../../security/errors.js";
+import { HALL_NAME as STAGE_HALL_NAME } from "../../stage/protocol.js";
 import type { Route } from "../router.js";
 import { adminRoutesFor } from "./resource.js";
 
 /**
- * Admin routes for the three editable collections.
+ * Admin routes for the editable collections.
  *
  * Every route here is behind `requireAdmin`. Adding a collection means adding a
  * config, not writing another copy of the CRUD plumbing.
@@ -86,5 +95,20 @@ export const adminRoutes: readonly Route[] = [
 		upsert: upsertNewsPost,
 		remove: deleteNewsPost,
 		setPublished: setNewsPostPublished,
+	}),
+	// The crew list: who is staff and who is a DJ, apart from the published
+	// profiles. Never public; the stage hall is told of every change, so a
+	// deck already connected learns its new role without reconnecting.
+	...adminRoutesFor({
+		segment: "crew",
+		label: "crew member",
+		notFoundCode: ErrorCode.CREW_MEMBER_NOT_FOUND,
+		parse: parseCrewInput,
+		list: listAllCrew,
+		get: getCrewMember,
+		upsert: upsertCrewMember,
+		remove: deleteCrewMember,
+		setPublished: setCrewMemberOn,
+		afterChange: (env) => env.STAGE_HALL.getByName(STAGE_HALL_NAME).rosterChanged(),
 	}),
 ];

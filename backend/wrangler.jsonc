@@ -21,6 +21,13 @@
 		"enabled": true
 	},
 
+	// Which deployed version is running. The stored catalogue records the version
+	// that built it, so a deploy is never answered with the last one's bytes.
+	// See src/data/catalog.ts.
+	"version_metadata": {
+		"binding": "CF_VERSION_METADATA"
+	},
+
 	// Non-secret configuration only. Secrets belong in .dev.vars (local, git-ignored)
 	// or `wrangler secret put` (deployed). See .dev.vars.example.
 	"vars": {
@@ -86,6 +93,12 @@
 			"name": "CARD_CONNECT_LIMITER",
 			"namespace_id": "1004",
 			"simple": { "limit": 10, "period": 60 }
+		},
+		// And for the stage hall, which a deck joins once a visit to the venue.
+		{
+			"name": "STAGE_CONNECT_LIMITER",
+			"namespace_id": "1005",
+			"simple": { "limit": 10, "period": 60 }
 		}
 	],
 
@@ -95,15 +108,19 @@
 	// a table.
 	// The card hall beside it is the same kind of object (src/cards/hall.ts),
 	// and deals the cards itself so no deck ever holds one face down.
+	// The stage hall (src/stage/hall.ts) keeps the stage show every deck at
+	// the venue plays, as a DJ or a manager last set it.
 	"durable_objects": {
 		"bindings": [
 			{ "name": "POOL_HALL", "class_name": "PoolHall" },
-			{ "name": "CARD_HALL", "class_name": "CardHall" }
+			{ "name": "CARD_HALL", "class_name": "CardHall" },
+			{ "name": "STAGE_HALL", "class_name": "StageHall" }
 		]
 	},
 	"migrations": [
 		{ "tag": "pool-hall-v1", "new_sqlite_classes": ["PoolHall"] },
-		{ "tag": "card-hall-v1", "new_sqlite_classes": ["CardHall"] }
+		{ "tag": "card-hall-v1", "new_sqlite_classes": ["CardHall"] },
+		{ "tag": "stage-hall-v1", "new_sqlite_classes": ["StageHall"] }
 	],
 
 	// Deployed environments are declared explicitly so `wrangler deploy` alone
@@ -167,6 +184,12 @@
 				}
 			],
 
+			// Not inherited either. Without it every deploy would share one stored
+			// catalogue until the next edit.
+			"version_metadata": {
+				"binding": "CF_VERSION_METADATA"
+			},
+
 			"ratelimits": [
 				{
 					"name": "PUBLIC_READ_LIMITER",
@@ -187,6 +210,11 @@
 					"name": "CARD_CONNECT_LIMITER",
 					"namespace_id": "1004",
 					"simple": { "limit": 10, "period": 60 }
+				},
+				{
+					"name": "STAGE_CONNECT_LIMITER",
+					"namespace_id": "1005",
+					"simple": { "limit": 10, "period": 60 }
 				}
 			],
 
@@ -195,7 +223,8 @@
 			"durable_objects": {
 				"bindings": [
 					{ "name": "POOL_HALL", "class_name": "PoolHall" },
-					{ "name": "CARD_HALL", "class_name": "CardHall" }
+					{ "name": "CARD_HALL", "class_name": "CardHall" },
+					{ "name": "STAGE_HALL", "class_name": "StageHall" }
 				]
 			}
 		}

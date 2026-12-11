@@ -1,5 +1,6 @@
 import type { CardHall } from "./cards/hall.js";
 import type { PoolHall } from "./pool/hall.js";
+import type { StageHall } from "./stage/hall.js";
 
 /**
  * Bindings and configuration available to the Worker.
@@ -62,6 +63,20 @@ export interface Env {
 
 	/** WebSocket connections to the card hall. Optional for the same reason as the others. */
 	readonly CARD_CONNECT_LIMITER?: RateLimit;
+
+	/** The venue's stage hall: one Durable Object keeping the stage show every deck at the venue plays. */
+	readonly STAGE_HALL: DurableObjectNamespace<StageHall>;
+
+	/** WebSocket connections to the stage hall. Optional for the same reason as the others. */
+	readonly STAGE_CONNECT_LIMITER?: RateLimit;
+
+	/**
+	 * Which deployed version is running. The stored catalogue records the
+	 * version that built it, so a deploy that changes the catalogue's shape is
+	 * never answered with bytes the previous version made. Optional because the
+	 * test pool may not provide it; without it every build counts as one version.
+	 */
+	readonly CF_VERSION_METADATA?: WorkerVersionMetadata;
 }
 
 /** Per-request state threaded through route handlers. */

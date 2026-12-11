@@ -66,10 +66,27 @@ All are `GET`, return UTF-8 JSON, carry a strong `ETag`, and honour
 response bytes, so stamping the current time into the body would change the hash
 every request and no client would ever get a `304`.
 
+`/v1/catalog` is the Worker's busiest route by far: every deck checks it on
+opening and once an hour. It answers from three layers, cheapest first, and the
+`x-cache` header says which one did (the request log records it as `cache`):
+
+- `HIT`: the edge's own copy, kept 30 seconds in one data centre. Rare, since
+  decks are spread around the world and check hourly.
+- `STORED`: the stored catalogue, one D1 row (`migrations/0010_catalog_snapshot.sql`,
+  `src/data/catalog.ts`). Triggers on the profile, menu, news, page and score
+  tables retire it on any write; it also expires at UTC midnight, when the
+  daily boards roll over, and when a scheduled post goes live, and a new deploy
+  never serves the previous version's copy.
+- `MISS`: rebuilt from the tables, then stored. This is the expensive path, at
+  several milliseconds of CPU against the free plan's ten.
+
+A `304` is decided after whichever layer answered, so it never costs a rebuild.
+
 ### Admin
 
 Every route below requires an authenticated administrator and is `no-store`.
-`<resource>` is one of `profiles`, `menu`, `news`.
+`<resource>` is one of `profiles`, `menu`, `news`, `pages`, `crew`. For the crew
+list, `publish` switches someone on or off (see [Crew list](#crew-list)).
 
 | Route | Effect |
 | --- | --- |
@@ -480,6 +497,76 @@ can win only what they matched, the rest going into side pots.
   more than 60 messages in 10 seconds is closed (1008); a fast player alone
   sends around twenty. At most 200 sockets and 64 tables.
 
+### Stage hall
+
+The DJ stage's show, shared by every deck at the venue: one hibernating Durable
+Object, `StageHall` (`src/stage/hall.ts`), keeping the show as a DJ or a manager
+last set it in their deck's Stage Control. Shaped around the free plan like the
+other halls, and smaller than either:
+
+- **Settings, not a show.** What travels is the Stage Control settings, once a
+  change: the program, beams, lasers, colours, haze, whether the rig is hung.
+  Each deck plays the show itself, from the music it hears, so no beat, frame
+  or light level passes through the hall. The hall does not know what any
+  setting means: it checks the shape and passes it on, and each deck clamps
+  every value and keeps its own limits (at most three flashes a second, never
+  a dark stage) whatever arrives.
+- **One Worker request per deck per visit.** `GET /v1/stage?name=...&v=1` with
+  a WebSocket upgrade, characters only, on a connection limit of its own
+  (`STAGE_CONNECT_LIMITER`, ten a minute per address). A deck backs off as it
+  retries, as the pool and card decks do: a refused connection is still a
+  Worker request, and a reconnect loop is the one way this hall could spend
+  the account's daily requests.
+- **A few dozen incoming messages a night.** A `set` when the DJ changes
+  something, after it settles. Guests' decks only listen, and what the hall
+  sends is free. Each message wakes the object for about ten seconds of billed
+  duration; with nobody changing anything, it sleeps and costs nothing.
+
+| Deck sends | Hall does |
+| --- | --- |
+| `set` `{settings}` | A DJ's or a manager's deck only (`not-allowed` otherwise). Keeps the show and sends it to every deck, the sender's included. The same show again is answered to the sender alone, with nothing written. |
+| `sync` | Sends the show again. |
+| `ping` (text) | `pong`, from the auto-response, without waking the object. |
+
+The hall sends `welcome` on connecting (`{v, name, role, show, crew?}`, `show`
+null until someone has set one), `show` (`{settings, by, at, seq}`) on every
+change, `role` when the crew list changes this deck's role (and to every
+manager's deck, with the list), and `error` (`{code, message}`).
+
+- **Roles.** `manager`, `dj`, `staff` or `guest`. The managers are fixed
+  (`MANAGERS` in `src/stage/protocol.ts`, the same three as the deck's
+  `VenueRoster`). DJs and staff come from the [crew list](#crew-list), read
+  when a deck connects. A manager's deck is also sent the whole list, for its
+  guest log; nobody else's ever is.
+- **Names are trusted,** as in the pool and card halls: a modified deck could
+  claim a DJ's name. All it could then do is change the lights, which every
+  deck keeps within its limits and a manager can set back.
+- **Settings.** A flat object of at most 64, each named in letters and digits
+  (up to 32), each a finite number, a switch, or a plain name of up to 32
+  letters, digits, spaces, `_`, `.` or `-`; the whole at most 2,048 characters.
+  Anything else is `bad-settings`.
+- **Its own budget.** Text frames only, up to 4,096 characters. A socket
+  sending more than 20 messages in 10 seconds is closed (1008), since every
+  `set` is a storage write; an oversized frame is 1009, binary 1003. At most
+  200 sockets.
+
+### Crew list
+
+Who works the venue, kept by the managers in admin's Crew tab, apart from the
+published profiles: someone can play a set or work the bar without a resident
+profile on the Services screens. One row a character, as the game names it
+(`Forename Surname@World`, tidied the way the deck tidies its own roster, and
+unique whatever the case), with a role:
+
+- `dj` may set the stage show, with the managers.
+- `staff` is never counted as a guest by the managers' guest log. Nor is a DJ.
+
+The list is never public: no catalogue field or public route reads it. A new
+row counts at once; switching it off (`publish` with `false`) stands someone
+down without losing the row. Every change in admin is passed to the stage hall,
+which tells decks already connected their new role. The managers themselves
+are not on it: the deck needs them without the relay.
+
 ### Short links
 
 `https://grid.nroot.io/s/<code>` redirects (302) to an address staff chose:
@@ -631,19 +718,23 @@ src/
   routes/
     router.ts           pattern matching, 404 vs 405
     health.ts           GET /v1/health
-    public/             catalog, profiles, menu, news, arcade (score submit)
-    admin/              resource.ts builds CRUD; index.ts wires the three;
+    public/             catalog, profiles, menu, news, arcade (score submit),
+                        pool, cards and stage (the halls' WebSockets)
+    admin/              resource.ts builds CRUD; index.ts wires the
+                        collections, the crew list among them;
                         arcade.ts lists and removes scores
   data/
     schema.ts           row and public types
     validation.ts       write-payload rules, shared with the importer
     profiles.ts menu.ts news.ts    parameterised SQL
+    crew.ts             the crew list (never public)
     arcade.ts           score boards: allowlist, limits, SQL
   pool/                 the pool hall: protocol.ts, hall.ts (Durable Object)
   cards/                the card hall: protocol.ts, games.ts (where the hall
                         meets each game), blackjack.ts, holdem.ts and
                         blackice.ts (each game's rules, deals and bots),
                         poker.ts (ranks Hold'em hands), hall.ts (Durable Object)
+  stage/                the stage hall: protocol.ts, hall.ts (Durable Object)
   security/
     auth.ts             Cloudflare Access JWT verification
     errors.ts validate.ts headers.ts

@@ -11,6 +11,7 @@ import type { Env, RequestContext } from "./types.js";
 // Durable Object classes are found by name among the main module's exports.
 export { CardHall } from "./cards/hall.js";
 export { PoolHall } from "./pool/hall.js";
+export { StageHall } from "./stage/hall.js";
 
 /**
  * Entry point.
@@ -105,12 +106,15 @@ export default {
 			}
 		}
 
+		const cache = response.headers.get("x-cache");
+
 		logRequest({
 			requestId,
 			method: request.method,
 			route,
 			status: response.status,
 			durationMs: Date.now() - startedAt,
+			...(cache === null ? {} : { cache }),
 			...(errorCode === undefined ? {} : { errorCode }),
 			...(logContext === undefined ? {} : { context: logContext }),
 		});

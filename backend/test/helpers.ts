@@ -61,6 +61,11 @@ export async function resetTables(): Promise<void> {
 		env.DB.prepare("DELETE FROM news_posts"),
 		env.DB.prepare("DELETE FROM arcade_scores"),
 		env.DB.prepare("DELETE FROM short_links"),
+		env.DB.prepare("DELETE FROM crew"),
+		// The deletes above only mark the stored catalogue out of date when they
+		// removed something. Forget it outright, so every test starts with
+		// nothing stored and its first catalogue read is a rebuild.
+		env.DB.prepare("UPDATE catalog_snapshot SET built_revision = 0 WHERE id = 1"),
 	]);
 
 	const stored = await env.MEDIA.list();

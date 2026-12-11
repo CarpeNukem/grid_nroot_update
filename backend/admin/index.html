@@ -144,6 +144,24 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: v
  */
 const PROFILE_CATEGORIES = ["photography", "dj", "bar"];
 
+/*
+ * The crew list's roles (migrations/0009_crew.sql). Staff first: a new row
+ * starts as the one with fewer rights.
+ */
+const CREW_ROLES = ["staff", "dj"];
+
+/** A slug from a character name, for a crew row left without an id: "Rhas J'ae@Raiden" is rhas-j-ae-raiden. */
+const slugOf = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64).replace(/-+$/, "");
+
+/*
+ * What the publish switch is called. The crew list is never public, so its
+ * rows are switched on and off rather than published.
+ */
+const PUBLISHING = {
+  on: "live", off: "draft", turnOn: "Publish", turnOff: "Unpublish",
+  onSaid: "Published — now visible in the deck.", offSaid: "Unpublished.",
+};
+
 let categoryFilter = "";
 
 const showsLogo = (record) => record.category === "dj" || Boolean(record.logoKey) || Boolean(record.logoImage);
@@ -224,6 +242,23 @@ const COLLECTIONS = {
       { name: "flyerImage", label: "Bundled flyer filename" },
     ],
     media: [{ field: "flyerKey", label: "Flyer" }],
+  },
+  crew: {
+    label: "Crew",
+    titleField: "character_name",
+    fields: [
+      { name: "characterName", label: "Character", hint: "As the game names it: Forename Surname@World" },
+      { name: "role", label: "Role", options: CREW_ROLES,
+        hint: "dj: may change the stage show for every deck at the venue. staff: never counted as a guest. Neither shows on the Services screens." },
+      { name: "id", label: "ID (slug)", hint: "Leave empty to make it from the character name" },
+      { name: "note", label: "Note", type: "textarea", hint: "For the managers. Never sent to a deck." },
+    ],
+    media: [],
+    switch: {
+      on: "on", off: "off", turnOn: "Switch on", turnOff: "Switch off",
+      onSaid: "Switched on. Their deck knows its role now.",
+      offSaid: "Switched off. They count as a guest again.",
+    },
   },
 };
 
@@ -926,9 +961,13 @@ function renderList() {
     button.setAttribute("aria-current", String(record.id === selectedId));
 
     const title = record[config.titleField] || record.id;
-    const state = record.published ? '<span class="tag live">live</span>' : '<span class="tag draft">draft</span>';
+    const publishing = config.switch || PUBLISHING;
+    const state = record.published
+      ? `<span class="tag live">${publishing.on}</span>`
+      : `<span class="tag draft">${publishing.off}</span>`;
     const pinned = record.pinned ? ' <span class="tag pinned">pinned</span>' : "";
-    const category = record.category ? ` &middot; ${escapeHtml(record.category)}` : "";
+    const kind = record.category || record.role;
+    const category = kind ? ` &middot; ${escapeHtml(kind)}` : "";
     button.innerHTML = `<div class="row"><span>${escapeHtml(title)}</span>${state}</div>
       <div class="tag draft">${escapeHtml(record.id)}${category}${pinned}</div>`;
     button.onclick = () => { selectedId = record.id; draft = null; renderList(); renderEditor(); };
@@ -1105,6 +1144,9 @@ function mediaSection(record, config, isNew) {
   const wrapper = document.createElement("div");
   wrapper.style.marginTop = "6px";
 
+  // Pages and the crew list carry no images.
+  if (config.media.length === 0) return wrapper;
+
   const heading = document.createElement("h2");
   heading.textContent = "Media";
   wrapper.append(heading);
@@ -1230,10 +1272,11 @@ function actions(record, isNew) {
 
   if (!isNew) {
     const isLive = (records.find((entry) => entry.id === record.id) || {}).published === 1;
+    const publishing = COLLECTIONS[collection].switch || PUBLISHING;
 
     const publish = document.createElement("button");
     publish.type = "button";
-    publish.textContent = isLive ? "Unpublish" : "Publish";
+    publish.textContent = isLive ? publishing.turnOff : publishing.turnOn;
     publish.onclick = async () => {
       try {
         await api(`/v1/admin/${collection}/${record.id}/publish`, {
@@ -1241,7 +1284,7 @@ function actions(record, isNew) {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ published: !isLive }),
         });
-        say(isLive ? "Unpublished." : "Published — now visible in the deck.");
+        say(isLive ? publishing.offSaid : publishing.onSaid);
         await load();
       } catch (error) { say(error.message, "error"); }
     };
@@ -1296,6 +1339,7 @@ async function save(record, overrides, successMessage) {
   // Overwriting it from `record` here would send an empty id on every create.
   const isNew = record.__new === true;
   if (!isNew) payload.id = record.id;
+  if (isNew && collection === "crew" && !payload.id && payload.characterName) payload.id = slugOf(payload.characterName);
   delete payload.__editable;
   delete payload.__new;
 
@@ -1314,7 +1358,7 @@ async function save(record, overrides, successMessage) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
-    selectedId = record.id;
+    selectedId = isNew ? payload.id : record.id;
     draft = null;
     say(successMessage);
     await load();
@@ -1370,6 +1414,7 @@ $("newRecord").onclick = () => {
 
   const defaults = { __new: true, id: "", sortOrder: 0, pinned: false };
   if (collection === "news") defaults.publishedAt = new Date().toISOString().slice(0, 10);
+  if (collection === "crew") defaults.role = CREW_ROLES[0];
   draft = defaults;
   selectedId = null;
   renderList();

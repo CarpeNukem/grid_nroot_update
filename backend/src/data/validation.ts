@@ -1,3 +1,4 @@
+import { isCharacterName } from "../pool/protocol.js";
 import { ApiError, ErrorCode } from "../security/errors.js";
 import { isIdentifier, LIMITS } from "../security/validate.js";
 import { fromDiscordTimestamp } from "./schema.js";
@@ -545,5 +546,73 @@ export function parseNewsPostInput(body: unknown, id?: string): NewsPostInput {
 		eventAt: optionalInstant(input, "eventAt"),
 		link: optionalLink(input, "link"),
 		linkLabel: optionalText(input, "linkLabel", FIELD_LIMITS.shortText),
+	};
+}
+
+/** What someone on the crew list does at the venue. See migrations/0009_crew.sql. */
+export const CREW_ROLES = ["dj", "staff"] as const;
+export type CrewRole = (typeof CREW_ROLES)[number];
+
+export interface CrewInput {
+	readonly id: string;
+	/** "Forename Surname@World", as the game names the character. */
+	readonly characterName: string;
+	readonly role: CrewRole;
+	/** For the managers only, e.g. "Friday resident". Never leaves admin. */
+	readonly note: string;
+}
+
+const CREW_FIELDS = ["id", "characterName", "role", "note"] as const;
+
+const isCrewRole = (value: string): value is CrewRole =>
+	(CREW_ROLES as readonly string[]).includes(value);
+
+/**
+ * A character name as a manager typed it, the way the game writes it: one
+ * space between forename and surname, none around the @, and the game's own
+ * apostrophe where a typographic one was pasted. The same tidying the deck
+ * does to its own roster (VenueRoster.Normalize), so "Rhas J’ae @ Raiden"
+ * is the character the deck calls "Rhas J'ae@Raiden". Case is left alone; the
+ * list compares names without it.
+ */
+export function normalizeCharacterName(value: string): string {
+	return value
+		.replace(/[\u2018\u2019\u02BC]/g, "'")
+		.split("@")
+		.map((part) => part.trim().replace(/\s+/g, " "))
+		.join("@");
+}
+
+/**
+ * Validates a crew list row.
+ *
+ * The name must be a character as the game names one, since that is what a
+ * deck connects with and what the hall looks up: anything else could never
+ * match, and would sit on the list doing nothing.
+ */
+export function parseCrewInput(body: unknown, id?: string): CrewInput {
+	const input = assertObject(body);
+	assertNoUnknownFields(input, CREW_FIELDS);
+
+	const characterName = normalizeCharacterName(
+		requiredText(input, "characterName", FIELD_LIMITS.characterName),
+	);
+	if (!isCharacterName(characterName)) {
+		throw invalid(
+			"characterName",
+			"must be the character as the game names it, Forename Surname@World",
+		);
+	}
+
+	const role = requiredText(input, "role", LIMITS.categoryMaxLength);
+	if (!isCrewRole(role)) {
+		throw invalid("role", `must be one of ${CREW_ROLES.join(", ")}`);
+	}
+
+	return {
+		id: id ?? requiredSlug(input, "id"),
+		characterName,
+		role,
+		note: optionalText(input, "note", FIELD_LIMITS.shortText),
 	};
 }

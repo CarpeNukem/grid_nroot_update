@@ -143,3 +143,29 @@ export async function enforceCardConnectLimit(request: Request, env: Env): Promi
 		limit: CARD_CONNECTS_PER_MINUTE,
 	});
 }
+
+/**
+ * The stage hall's connections, on a limit of their own like the other
+ * halls'. A deck connects once a visit to the venue and again only after a
+ * dropped connection, backing off as it retries, so ten a minute is far above
+ * any deck. What it caps is a deck reconnecting in a loop, which would spend
+ * the account's daily requests at the rate of the public limit.
+ */
+const STAGE_CONNECTS_PER_MINUTE = 10;
+
+/** The limit on WebSocket connections to the stage hall, on top of the public one. */
+export async function enforceStageConnectLimit(request: Request, env: Env): Promise<void> {
+	const limiter = env.STAGE_CONNECT_LIMITER;
+	if (limiter === undefined) {
+		return;
+	}
+
+	const { success } = await limiter.limit({ key: callerKey(request) });
+	if (success) {
+		return;
+	}
+
+	throw new ApiError(429, ErrorCode.RATE_LIMITED, "Too many connections. Try again shortly.", {
+		limit: STAGE_CONNECTS_PER_MINUTE,
+	});
+}

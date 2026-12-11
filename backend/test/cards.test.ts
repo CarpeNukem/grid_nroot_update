@@ -1078,8 +1078,9 @@ describe("wrangler configuration for the card hall", () => {
 	});
 
 	it("creates it as a SQLite-backed class in a migration of its own, after the pool hall's", () => {
+		// Later halls' migrations follow; these two never move.
 		const tags = config.migrations?.map((migration) => migration.tag);
-		expect(tags).toEqual(["pool-hall-v1", "card-hall-v1"]);
+		expect(tags?.slice(0, 2)).toEqual(["pool-hall-v1", "card-hall-v1"]);
 		expect(config.migrations?.[1]?.new_sqlite_classes).toEqual(["CardHall"]);
 	});
 });

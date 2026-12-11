@@ -66,6 +66,26 @@ export async function listPublishedNewsPosts(
 	return results;
 }
 
+/**
+ * When the next post written ahead of time goes live, if one is waiting.
+ *
+ * The feed above changes at that moment with no write to announce it, so
+ * anything that keeps a built copy of the feed has to stop trusting it then.
+ */
+export async function nextScheduledPostAt(
+	db: D1Database,
+	now: string,
+): Promise<string | undefined> {
+	const row = await db
+		.prepare(
+			"SELECT MIN(published_at) AS next FROM news_posts WHERE published = 1 AND published_at > ?",
+		)
+		.bind(now)
+		.first<{ next: string | null }>();
+
+	return row?.next ?? undefined;
+}
+
 export async function getPublishedNewsPost(
 	db: D1Database,
 	id: string,

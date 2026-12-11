@@ -13,6 +13,12 @@ export interface RequestLogEntry {
 	readonly route: string;
 	readonly status: number;
 	readonly durationMs: number;
+	/**
+	 * Where a cached read's bytes came from, as its `x-cache` header says:
+	 * `HIT` (the edge), `STORED` (the stored catalogue) or `MISS` (rebuilt).
+	 * Logged so the dashboard can show how often each layer answers.
+	 */
+	readonly cache?: string;
 	readonly errorCode?: string;
 	readonly context?: Readonly<Record<string, unknown>>;
 }

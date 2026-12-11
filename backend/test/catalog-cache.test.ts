@@ -6,12 +6,14 @@ import { ADMIN_EMAIL, asAdmin, jsonHeaders, menuFixture, resetTables } from "./h
 /**
  * The edge cache in front of `/v1/catalog`.
  *
- * The deck polls once a minute for as long as it runs, and every poll used to
- * cost four D1 queries whether it answered 200 or 304 — the ETag is a hash of
- * the body, so the body had to be built either way. These tests pin the two
- * things that make caching safe to rely on: that a second request really is
- * served without touching the database, and that conditional requests still
- * behave correctly on top of a shared entry.
+ * Written when the deck polled once a minute, and every poll cost the full
+ * rebuild whether it answered 200 or 304 — the ETag is a hash of the body, so
+ * the body had to be built either way. Decks now check hourly and the stored
+ * catalogue behind this cache does most of the saving (see
+ * catalog-snapshot.test.ts), but the edge layer is still in front. These tests
+ * pin the two things that make it safe to rely on: that a second request
+ * really is served without touching the database, and that conditional
+ * requests still behave correctly on top of a shared entry.
  */
 
 /** Distinct from the other suites' callers, to stay off the shared 60/min budget. */
@@ -126,9 +128,9 @@ describe("catalogue edge cache", () => {
 	});
 
 	it("keeps the window short enough that an edit is not left sitting", () => {
-		// Freshness is a product decision, not an implementation detail: the deck
-		// polls every minute, so the edge window is what decides whether an edit
-		// lands on the next poll or the one after.
+		// Freshness is a product decision, not an implementation detail: the edge
+		// window is the one delay an edit cannot cut short, because the stored
+		// catalogue behind it notices an edit at once but this copy does not.
 		expect(PUBLIC_READ_EDGE_TTL_SECONDS).toBeLessThanOrEqual(30);
 		expect(PUBLIC_READ_EDGE_TTL_SECONDS).toBeGreaterThan(0);
 	});
