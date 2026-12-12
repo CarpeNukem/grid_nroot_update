@@ -14,6 +14,10 @@ namespace GridNrootUpdate;
 
 internal sealed class GitHubReleaseClient : IDisposable
 {
+    // The plugin list players' Dalamud updates the deck from: its version there is the one they can get.
+    private static readonly Uri DeckFeed = new("https://raw.githubusercontent.com/CarpeNukem/n_root/main/repo.json");
+    private const string DeckInternalName = "GridNrootUpdate";
+
     private readonly HttpClient httpClient = new();
 
     public GitHubReleaseClient()
@@ -27,6 +31,21 @@ internal sealed class GitHubReleaseClient : IDisposable
         var release = await GetLatestUsableReleaseAsync(mapping, cancellationToken).ConfigureAwait(false);
         var asset = release.Assets.First(a => Glob.IsMatch(a.Name, mapping.AssetPattern));
         return new ReleaseAssetInfo(NormalizeVersion(release.TagName), asset.Name, asset.BrowserDownloadUrl, asset.Size);
+    }
+
+    /// <summary>The deck's published version, from the plugin list players update it from: 2.1.0.</summary>
+    public async Task<string> GetLatestDeckVersionAsync(CancellationToken cancellationToken)
+    {
+        await using var stream = await httpClient.GetStreamAsync(DeckFeed, cancellationToken).ConfigureAwait(false);
+        using var list = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        foreach (var plugin in list.RootElement.EnumerateArray())
+        {
+            if (plugin.TryGetProperty("InternalName", out var name) && name.GetString() == DeckInternalName
+                && plugin.TryGetProperty("AssemblyVersion", out var version) && ModVersion.TryParse(version.GetString(), out var published))
+                return published.ToString();
+        }
+
+        throw new InvalidOperationException($"The plugin list has no version for {DeckInternalName}.");
     }
 
     /// <summary>

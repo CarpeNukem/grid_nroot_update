@@ -21,4 +21,5 @@ internal sealed class PluginService
     [PluginService] public static IGameGui GameGui { get; private set; } = null!;
     [PluginService] public static IKeyState KeyState { get; private set; } = null!;
     [PluginService] public static IGameConfig GameConfig { get; private set; } = null!;
+    [PluginService] public static INotificationManager Notifications { get; private set; } = null!;
 }

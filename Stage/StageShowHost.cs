@@ -12,8 +12,8 @@ namespace GridNrootUpdate.Stage;
 /// set on it.
 ///
 /// What travels is the look of the show: the programs and how they move, the beams, lasers, haze and stage edge, the
-/// palettes and the shape of a flash, what the screens show, the fog and the mirror ball, and whether the rig stands on
-/// the stage; and the moments: sparks held, and a count of each one-off a DJ has fired (CO2, sparks, flames), which a
+/// palettes and the shape of a flash, what the screens show, the fog and the mirror ball, the snow over the club, and
+/// whether the rig stands on the stage; and the moments: sparks held, and a count of each one-off a DJ has fired (CO2, sparks, flames), which a
 /// deck plays when it sees the count rise, never in the show it finds on arriving. What stays each deck's own is what
 /// depends on the machine or the ears: real lights and shadows (what a PC can draw), the beat timing nudge, the music
 /// source and gain, the test light, and keeping the window up.
@@ -38,7 +38,7 @@ internal sealed class StageShowHost : IStageShowHost
     /// </summary>
     private static readonly string[] NotInPresets =
     [
-        "hung", "fog", "fogStrength", "mirrorBall", "mirrorTurn", "mirrorStrength", "sparksHeld", "fireworkSize", "lightsOff",
+        "hung", "fog", "fogStrength", "mirrorBall", "mirrorTurn", "mirrorStrength", "sparksHeld", "fireworkSize", "lightsOff", "snow",
         .. Enum.GetValues<StageShot>().Select(ShotSetting),
     ];
 
@@ -147,12 +147,14 @@ internal sealed class StageShowHost : IStageShowHost
             Number(json, "mirrorStrength", rig.MirrorStrength);
             json.WriteBoolean("sparksHeld", rig.SparksHeld);
             Number(json, "fireworkSize", rig.FireworkSize);
+            json.WriteString("snow", stage.Snow.Strength.ToString());
             json.WriteBoolean("screens", rig.Screens);
             json.WriteString("midShow", rig.MidShow.ToString());
             json.WriteString("sideShow", rig.SideShow.ToString());
             json.WriteString("midLogo", rig.MidLogo);
             json.WriteString("sideLogo", rig.SideLogo);
             json.WriteBoolean("wall", rig.SpeakerWall);
+            // Always written: the relay tells a deck whose "hung" it can trust by it (backend/src/stage/protocol.ts keepHung).
             json.WriteString("wallOff", rig.WallOff);
             json.WriteString("floor", stage.Floor.Pattern.ToString());
             foreach (var shot in Enum.GetValues<StageShot>())
@@ -226,6 +228,7 @@ internal sealed class StageShowHost : IStageShowHost
                 case "mirrorStrength" when Number(value, 0f, MostMirror, out var mirror): rig.MirrorStrength = mirror; break;
                 case "sparksHeld" when Switch(value, out var held): rig.SparksHeld = held; break;
                 case "fireworkSize" when Number(value, StageRig.LeastFireworkSize, StageRig.MostFireworkSize, out var size): rig.FireworkSize = size; break;
+                case "snow" when Choice<SnowStrength>(value, out var snow): stage.Snow.Strength = snow; break;
                 case "screens" when Switch(value, out var screens): rig.Screens = screens; break;
                 case "wall" when Switch(value, out var wall): rig.SpeakerWall = wall; break;
                 case "wallOff" when value.ValueKind == JsonValueKind.String: rig.WallOff = value.GetString() ?? string.Empty; break;

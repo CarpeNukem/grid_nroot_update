@@ -6,6 +6,8 @@
 //   PropBuilder truss <outDir>              the DJ truss, its LED strips, speakers and laser bodies, with placements.json and
 //                                           hang_points.json (into WorldProps/Assets/Stage; the VFX project's design)
 //   PropBuilder edgebars <outDir>           the stage edge's spectrum bars and their peak caps (into WorldProps/Assets/Stage)
+//   PropBuilder liftdoors <outDir>          the club's moving lift doors (into WorldProps/Assets/Lift)
+//   PropBuilder scanner <outDir>            the entrance's laser scanner, its wall unit (into WorldProps/Assets/Scanner)
 //   PropBuilder example <outDir>            the skill's demo prop: a table for the Sharlayan Desk and its spinning wheel
 //   PropBuilder furniture <row or item>     a furnishing's model key and the model and collision files that draw it
 //   PropBuilder obj <model> <out.obj>       a game model as an OBJ, to look at or measure
@@ -44,6 +46,12 @@ public static class Program
                     return 0;
                 case "edgebars" when args.Length == 2:
                     EdgeBarModel.Build(args[1]);
+                    return 0;
+                case "liftdoors" when args.Length == 2:
+                    LiftDoorModel.Build(args[1]);
+                    return 0;
+                case "scanner" when args.Length == 2:
+                    ScannerModel.Build(args[1]);
                     return 0;
                 case "info" when args.Length >= 2:
                     foreach (var path in args.Skip(1))
@@ -84,7 +92,7 @@ public static class Program
 
     static int Usage()
     {
-        Console.Error.WriteLine("PropBuilder cardtable <outDir> <logo.png> | pooltable <outDir> <logo.png> | movinghead <outDir> | truss <outDir> | edgebars <outDir> | example <outDir> | info <path>... | extract <gamePath> <file> | furniture <row or item> | obj <model> <out.obj>   (set FFXIV_SQPACK first)");
+        Console.Error.WriteLine("PropBuilder cardtable <outDir> <logo.png> | pooltable <outDir> <logo.png> | movinghead <outDir> | truss <outDir> | edgebars <outDir> | liftdoors <outDir> | scanner <outDir> | example <outDir> | info <path>... | extract <gamePath> <file> | furniture <row or item> | obj <model> <out.obj>   (set FFXIV_SQPACK first)");
         return 2;
     }
 }

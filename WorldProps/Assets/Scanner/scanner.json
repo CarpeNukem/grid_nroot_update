@@ -1,0 +1,11 @@
+{
+  "from": "tools/Scanner/build_scanner.py; the lens and its textures are the stage's own (WorldProps/Assets/Stage/Effects)",
+  "files": {
+    "vfx/gridstage/scan_fan2.avfx": "scan_fan2.avfx",
+    "vfx/gridstage/scan_ring2.avfx": "scan_ring2.avfx",
+    "vfx/gridstage/tex/stage_ring.atex": "stage_ring.atex",
+    "vfx/gridstage/stage_lens.avfx": "stage_lens.avfx",
+    "vfx/gridstage/tex/stage_lens.atex": "stage_lens.atex",
+    "vfx/gridstage/tex/stage_glow.atex": "stage_glow.atex"
+  }
+}

@@ -22,6 +22,8 @@
     <Compile Include="../../Stage/FloorTiles.cs" Link="Deck/FloorTiles.cs" />
     <Compile Include="../../Stage/DemoMusic.cs" Link="Deck/DemoMusic.cs" />
     <Compile Include="../../Stage/MusicAnalyser.cs" Link="Deck/MusicAnalyser.cs" />
+    <Compile Include="../../LiftDoorway.cs" Link="Deck/LiftDoorway.cs" />
+    <Compile Include="../../EntranceScan.cs" Link="Deck/EntranceScan.cs" />
     <None Include="../../WorldProps/Assets/Stage/floor_tiles.json" Link="floor_tiles.json" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../ArcadeRelayLink.cs" Link="Deck/ArcadeRelayLink.cs" />
     <Compile Include="../../ArcadeModule.cs" Link="Deck/ArcadeModule.cs" />

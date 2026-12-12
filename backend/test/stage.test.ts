@@ -302,6 +302,44 @@ describe("setting the show", () => {
 		expect(guest.inbox.filter((message) => message.t === "show")).toEqual([]);
 	});
 
+	it("keeps the stage up when a deck from before 2.1.0 says it is down", async () => {
+		// 2026-12-12: a DJ on a dev build came into the house; its loading screen took the stage down at every deck.
+		const standing = { hung: true, program: "Fan", speed: 1, wall: true, wallOff: "" };
+		const { deck: manager } = await connect(MANAGER);
+		manager.send({ t: "set", settings: standing });
+		const set = await manager.next("show");
+
+		await addCrew(DJ, "dj");
+		const { deck: dj, welcome } = await connect(DJ);
+		expect(welcome.show).toMatchObject({ settings: standing });
+
+		// Down, and nothing else: the show is the same one, and goes back to that deck alone.
+		dj.send({ t: "set", settings: { hung: false, program: "Fan", speed: 1 } });
+		expect(await dj.next("show")).toEqual(set);
+		await manager.settle();
+		expect(manager.inbox.filter((message) => message.t === "show")).toEqual([]);
+
+		// Down with a change of theirs: the change goes out, the stage stays up, and what their deck doesn't know stays.
+		dj.send({ t: "set", settings: { hung: false, program: "Circles", speed: 1 } });
+		expect(await manager.next("show")).toMatchObject({
+			by: DJ,
+			settings: { ...standing, program: "Circles" },
+		});
+	});
+
+	it("takes the stage down for a deck since 2.1.0, and lets an old deck put it up", async () => {
+		await addCrew(DJ, "dj");
+		const { deck: dj } = await connect(DJ);
+		dj.send({ t: "set", settings: { hung: true, program: "Fan", wallOff: "" } });
+		await dj.next("show");
+
+		dj.send({ t: "set", settings: { hung: false, program: "Fan", wallOff: "" } });
+		expect((await dj.next("show")).settings).toMatchObject({ hung: false });
+
+		dj.send({ t: "set", settings: { hung: true, program: "Fan" } });
+		expect((await dj.next("show")).settings).toEqual({ hung: true, program: "Fan" });
+	});
+
 	it("refuses anything but a flat object of plain settings", async () => {
 		const { deck } = await connect(MANAGER);
 		const tooMany = Object.fromEntries(

@@ -22,11 +22,10 @@ public sealed class ModMapping
     /// <summary>
     /// Where the venue mod sits when something else redirects the same file.
     ///
-    /// Above 100 on purpose. The mod is applied to the player's Base collection
-    /// while they are at the venue — that is the only place its furniture and the
-    /// effects it plays resolve — and Base is shared with everything else they run.
-    /// At the old 0 the venue's furniture lost coin flips against any other mod
-    /// touching the same paths, which reads as the venue simply being broken.
+    /// Above 100 on purpose. The mod is applied in the mannequin's collection only,
+    /// but that can be a collection the player keeps other mods in too. At the old 0
+    /// the venue lost coin flips against any of them touching the same paths, which
+    /// reads as the venue simply being broken.
     /// </summary>
     public const int DefaultPriority = 101;
 

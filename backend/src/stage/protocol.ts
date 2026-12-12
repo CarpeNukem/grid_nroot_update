@@ -9,11 +9,11 @@
  * frame or light level ever passes through the hall. That keeps it to a few
  * dozen incoming messages a night, with the object asleep in between.
  *
- * The hall does not know what any setting means. It checks the shape (a flat
- * object of short names and plain values, under a size), keeps the latest and
- * passes it on. Each deck clamps every value to its own ranges, and keeps its
- * own limits (at most three flashes a second, never a dark stage) whatever
- * arrives.
+ * The hall does not know what any setting means, save one ({@link keepHung}).
+ * It checks the shape (a flat object of short names and plain values, under a
+ * size), keeps the latest and passes it on. Each deck clamps every value to
+ * its own ranges, and keeps its own limits (at most three flashes a second,
+ * never a dark stage) whatever arrives.
  *
  * Who may set the show: the managers below, and anyone switched on in the
  * crew list as a DJ. The hall trusts the character name a deck connects with,
@@ -137,6 +137,34 @@ export function parseSettings(value: unknown): Settings | undefined {
 	}
 
 	return JSON.stringify(value).length <= MAX_SETTINGS_CHARS ? (value as Settings) : undefined;
+}
+
+/**
+ * A setting every deck since 2.1.0 writes, and none before it: how the hall
+ * tells them apart (StageShowHost.CaptureSettings in the deck).
+ */
+const SINCE_2_1_0 = "wallOff";
+
+/**
+ * The show a `set` leaves, with the stage kept up when only an old deck's
+ * loading screen says otherwise.
+ *
+ * Before 2.1.0 a deck sent its own rig's state as the show's `hung`, and a
+ * loading screen takes a deck's rig down. So a DJ on one of the dev builds
+ * handed out on 2026-12-10 and 2026-12-11 took the stage down at every deck
+ * each time they came into the house (seen on 2026-12-11 and again on
+ * 2026-12-12). Nothing tells that from their LIGHTS DOWN, so from such a deck
+ * neither counts while the stage is up: a deck since 2.1.0 can take it down.
+ *
+ * What the old deck does not know keeps its value, so when that was its only
+ * change the show is the same one, and goes back to that deck alone.
+ */
+export function keepHung(asked: Settings, current: Settings | undefined): Settings {
+	if (asked.hung !== false || current?.hung !== true || SINCE_2_1_0 in asked) {
+		return asked;
+	}
+
+	return parseSettings({ ...current, ...asked, hung: true }) ?? { ...asked, hung: true };
 }
 
 /** Why the hall would not do what a deck asked. */

@@ -144,7 +144,7 @@ internal sealed unsafe partial class StageRig : IDisposable
     /// and the renderer before it is freed. A file the game makes nothing from is tried again every few seconds, and
     /// said once in the log.
     /// </summary>
-    private sealed class Spawned
+    internal sealed class Spawned
     {
         private static readonly HashSet<string> Reported = [];
 

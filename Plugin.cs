@@ -28,16 +28,6 @@ public sealed class Plugin : IDalamudPlugin
     private const string TemporaryCollectionIdentity = "GridNrootUpdate";
     private const string TemporaryCollectionName = "The Grid Venue";
 
-    /// <summary>
-    /// Marks the temporary Base settings as this plugin's.
-    ///
-    /// A zero key leaves them open for anything to overwrite or remove, which is
-    /// fine for a collection the deck owns outright and not fine for the player's
-    /// Base. With a key, only this plugin can take them off — and taking them off
-    /// is the half that matters, because what gets left behind is the venue's
-    /// furniture in somebody else's house.
-    /// </summary>
-    private const int VenueFurnitureKey = 0x67726964;
     private static readonly string[] CommandNames = [PrimaryCommandName, "/thegrid", "/cyberdeck"];
     private static readonly string[] DataCenterNames =
     [
@@ -85,6 +75,15 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>The arcade's pool table, drawn on the Billiard Tables that open it, with the game on the pool window; see <see cref="PoolTables"/>.</summary>
     private readonly PoolTables poolTables;
 
+    /// <summary>The club's lift doors, two of which open for whoever walks up; see <see cref="LiftDoors"/>.</summary>
+    private readonly LiftDoors liftDoors;
+
+    /// <summary>The laser scanner on the wall by the entrance; see <see cref="EntranceScanner"/>.</summary>
+    private readonly EntranceScanner entranceScanner;
+
+    /// <summary>Tells the player when a newer deck or venue mod is out.</summary>
+    private readonly NewVersions newVersions;
+
     /// <summary>Stage Control: the music the deck hears, and the stage's lights that follow it; made at the venue or on a stage command. See <see cref="Stage.StageControl"/>.</summary>
     private Stage.StageControl? stage;
 
@@ -122,18 +121,6 @@ public sealed class Plugin : IDalamudPlugin
     private bool modAddedSubscribed;
     private bool penumbraStateSubscribed;
     private Guid? managedTemporaryCollectionId;
-
-    /// <summary>
-    /// The collection currently holding the venue's furniture settings, if any.
-    ///
-    /// Remembered rather than looked up again at withdrawal time: Base can be
-    /// reassigned while the settings are applied, and asking then would take them
-    /// off a collection that never had them and leave them on the one that does.
-    /// </summary>
-    private Guid? venueFurnitureCollectionId;
-
-    /// <summary>What the furniture was last applied for, so a reconcile that changed nothing reloads nothing.</summary>
-    private string? venueFurnitureSignature;
 
     /// <summary>
     /// How many assignments the edition handover gets before it gives up.
@@ -199,7 +186,6 @@ public sealed class Plugin : IDalamudPlugin
             () => _ = AssignAllAsync(lifetime.Token),
             () => RunUpdateCheck(silent: false),
             OnAutoOpenSettingChanged,
-            OnVenueFurnitureSettingChanged,
             IsPenumbraAvailable,
             () => UpdateStatus,
             () => venueLatch.IsAtVenue,
@@ -240,6 +226,19 @@ public sealed class Plugin : IDalamudPlugin
         poolTables = new PoolTables(
             () => (venueZones.ShowAnywhere || lastVenuePresence == VenuePresence.Confirmed) && arcade is IGridArcadePool,
             () => arcade as IGridArcadePoolView);
+
+        // At the venue only: they stand in its own lifts.
+        liftDoors = new LiftDoors(() => lastVenuePresence == VenuePresence.Confirmed);
+
+        // At the venue only: it hangs on its own wall.
+        entranceScanner = new EntranceScanner(() => lastVenuePresence == VenuePresence.Confirmed);
+
+        newVersions = new NewVersions(
+            github,
+            () => (Config.GetPrimaryMapping(), updateUiState.Snapshot.IsBusy),
+            () => Config.FullAuto,
+            release => updateUiState.SetRelease(UpdateReleaseAvailability.UpdateAvailable, release.Version, Config.GetPrimaryMapping().LastAppliedVersion));
+        cyberdeckWindow.NewerDeck = () => newVersions.NewerDeck;
 
         remoteAssets.LoadExisting();
         broadcastAlert = new BroadcastAlert(Config, OpenMainUi);
@@ -291,6 +290,7 @@ public sealed class Plugin : IDalamudPlugin
 
         disposed = true;
         lifetime.Cancel();
+        newVersions.Dispose();
         PluginService.Framework.Update -= OnFrameworkUpdate;
         try
         {
@@ -309,6 +309,24 @@ public sealed class Plugin : IDalamudPlugin
         catch (Exception exception)
         {
             PluginService.Log.Warning(exception, "Could not take the pool tables down.");
+        }
+
+        try
+        {
+            liftDoors.Dispose();
+        }
+        catch (Exception exception)
+        {
+            PluginService.Log.Warning(exception, "Could not take the lift doors down.");
+        }
+
+        try
+        {
+            entranceScanner.Dispose();
+        }
+        catch (Exception exception)
+        {
+            PluginService.Log.Warning(exception, "Could not take the entrance's scanner down.");
         }
 
         try
@@ -332,7 +350,6 @@ public sealed class Plugin : IDalamudPlugin
             penumbra.UnsubscribeInitialized(OnPenumbraInitialized);
             penumbra.UnsubscribeDisposed(OnPenumbraDisposed);
         }
-        WithdrawVenueFurniture();
         ReleaseManagedTemporaryCollection();
         PluginService.PluginInterface.UiBuilder.OpenConfigUi -= OpenConfigUi;
         PluginService.PluginInterface.UiBuilder.OpenMainUi -= OpenMainUi;
@@ -614,6 +631,33 @@ public sealed class Plugin : IDalamudPlugin
                         : "DEBUG: Pool-table look off: the billiard tables show again.",
                     "TheGrid");
                 break;
+            case "new-version":
+                _ = newVersions.TryOut();
+                break;
+            case "lift-doors":
+                foreach (var line in liftDoors.Status().Split('\n'))
+                    PluginService.Chat.Print($"DEBUG: Lift doors: {line}", "TheGrid");
+                break;
+            case "scanner":
+                foreach (var line in entranceScanner.Status().Split('\n'))
+                    PluginService.Chat.Print($"DEBUG: Scanner: {line}", "TheGrid");
+                break;
+            case "scanner-toggle":
+                entranceScanner.Enabled = !entranceScanner.Enabled;
+                PluginService.Chat.Print(
+                    entranceScanner.Enabled
+                        ? "DEBUG: The entrance's scanner on: it scans whoever stands by the door."
+                        : "DEBUG: The entrance's scanner off: the wall is bare again.",
+                    "TheGrid");
+                break;
+            case "lift-doors-toggle":
+                liftDoors.Enabled = !liftDoors.Enabled;
+                PluginService.Chat.Print(
+                    liftDoors.Enabled
+                        ? "DEBUG: The deck's lift doors on: the way up and the way down open for whoever walks up."
+                        : "DEBUG: The deck's lift doors off: the venue pack's own show again.",
+                    "TheGrid");
+                break;
             case "guests":
                 foreach (var line in guestLog.Describe())
                     PluginService.Chat.Print($"DEBUG: Guests: {line}", "TheGrid");
@@ -628,7 +672,7 @@ public sealed class Plugin : IDalamudPlugin
                 break;
             default:
                 PluginService.Chat.PrintError(
-                    "Debug usage: /grid debug tarot-invite | tarot-next | tarot-host | tarot-reset | tarot | blackice-clear | vault-s-clear | vault-a-clear | vault-b-clear | vault-c-clear | vending | arcade 1-6 | zones | furniture | tables | tables-toggle | pool-tables | pool-tables-toggle | stage | stage-light [spot | point | shadows | off | status] | stage-rig [here | stage | probe | off | status] | guests | zones-anywhere",
+                    "Debug usage: /grid debug tarot-invite | tarot-next | tarot-host | tarot-reset | tarot | blackice-clear | vault-s-clear | vault-a-clear | vault-b-clear | vault-c-clear | vending | arcade 1-6 | zones | furniture | tables | tables-toggle | pool-tables | pool-tables-toggle | new-version | lift-doors | lift-doors-toggle | scanner | scanner-toggle | stage | stage-light [spot | point | shadows | off | status] | stage-rig [here | stage | probe | off | status] | guests | zones-anywhere",
                     "TheGrid");
                 break;
         }
@@ -734,7 +778,6 @@ public sealed class Plugin : IDalamudPlugin
         cachedPenumbraAvailable = true;
         lastPenumbraAvailableCheckTick = Environment.TickCount64;
         managedTemporaryCollectionId = null;
-        ForgetVenueFurniture();
         startupActionDone = false;
         venueUpdateCheckDoneThisZone = false;
         QueueStartupAction();
@@ -746,9 +789,6 @@ public sealed class Plugin : IDalamudPlugin
         cachedPenumbraAvailable = false;
         lastPenumbraAvailableCheckTick = Environment.TickCount64;
         managedTemporaryCollectionId = null;
-        // Temporary settings do not survive a Penumbra reload, so there is
-        // nothing to remove — and nothing to remove it through.
-        ForgetVenueFurniture();
         startupActionDone = false;
         venueUpdateCheckDoneThisZone = false;
     }
@@ -879,8 +919,6 @@ public sealed class Plugin : IDalamudPlugin
     {
         guestLog.OnLogout();
         venueLatch.Reset();
-        // No reload on the way out — there is nothing on screen to reload.
-        RemoveVenueFurniture();
     }
 
     private void OnTerritoryChanged(uint _)
@@ -888,36 +926,10 @@ public sealed class Plugin : IDalamudPlugin
         venueUpdateCheckDoneThisZone = false;
         lastAutoOpenedTerritory = 0;
         lastVenuePresence = VenuePresence.Unknown;
-        // Leaving takes the venue's furniture with you. Unlike the mannequin, which
-        // simply stops being in the object table, these settings sit on a
-        // collection that is still there and still the player's — nothing else
-        // would ever remove them, and the next thing they would see is the
-        // venue's skybox over their own house.
-        //
-        // Removed without a reload: the room those settings were dressing is gone
-        // with the zone, and asking Penumbra to redraw furniture across a loading
-        // screen is exactly the kind of thing its own help warns about.
-        RemoveVenueFurniture();
         cyberdeckWindow.InstallStatusItems.Clear();
         cyberdeckWindow.InstallStatusTimestamp = 0;
         QueueVenueUpdateCheck();
         QueueVenueAutoOpenCheck();
-    }
-
-    /// <summary>
-    /// Reacts to the venue-furniture toggle without waiting for the next reconcile.
-    ///
-    /// Turning it off has to take effect while the player is standing in the room
-    /// they just turned it off for. Turning it on runs the assignment, which is
-    /// where the address and mannequin gates live — this deliberately has no path
-    /// of its own to apply the furniture.
-    /// </summary>
-    private void OnVenueFurnitureSettingChanged(bool enabled)
-    {
-        if (enabled)
-            _ = AssignAllAsync(lifetime.Token);
-        else
-            WithdrawVenueFurniture();
     }
 
     private void OnAutoOpenSettingChanged(bool enabled)
@@ -1150,6 +1162,7 @@ public sealed class Plugin : IDalamudPlugin
                                 ? $"The Grid mod v{latestAsset.Version} is available (not installed). Automatic installation queued."
                                 : $"The Grid mod v{latestAsset.Version} is available (not installed). Press Install on the deck's home screen to install it.";
                     updateUiState.Complete("UPDATE AVAILABLE", message);
+                    newVersions.PackAnnounced(latestAsset.Version);
                     queueAutomaticInstall = installAutomatically;
                     if (!installAutomatically && prefetchIfAvailable)
                         prefetchAsset = latestAsset;
@@ -1259,7 +1272,7 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>
     /// A full pass, whatever the deck thinks the state is: the current release
     /// is downloaded afresh, installed, older editions are handed over again,
-    /// and the collection, mannequins and furniture are re-applied.
+    /// and the collection and mannequins are re-applied.
     ///
     /// For the player whose venue is wrong and who does not want to work out
     /// why. Everything in the pass is idempotent, so the cost of running it when
@@ -1275,7 +1288,6 @@ public sealed class Plugin : IDalamudPlugin
         mapping.HandoverAttempts = 0;
         Config.Save();
         lastRedrawSignature = null;
-        venueFurnitureSignature = null;
         PluginService.Log.Information("Repair requested; forcing a fresh download, handover and assignment.");
         QueueReconcile(forceDownload: true, announce: true);
     }
@@ -2555,7 +2567,6 @@ public sealed class Plugin : IDalamudPlugin
         if (modDirectory is null)
         {
             statusItems.Add((false, "Mod not found in Penumbra"));
-            WithdrawVenueFurniture();
             return PublishAssignmentResult(statusItems, mapping);
         }
 
@@ -2570,7 +2581,6 @@ public sealed class Plugin : IDalamudPlugin
             PluginService.Chat.PrintError(
                 "Automatic Penumbra setup failed. Create a permanent collection named Grid or TheGrid, then try again.",
                 "TheGrid");
-            WithdrawVenueFurniture();
             return PublishAssignmentResult(statusItems, mapping);
         }
 
@@ -2602,18 +2612,8 @@ public sealed class Plugin : IDalamudPlugin
                 mapping.NpcName,
                 mismatchReason);
             statusItems.Add((false, $"Not at the venue address ({mismatchReason}); nothing was assigned"));
-            WithdrawVenueFurniture();
-
             return PublishAssignmentResult(statusItems, mapping, needsAttention);
         }
-
-        // Behind exactly the gates the assignment uses. The furniture goes on the
-        // player's own Base collection, so it has no business being applied
-        // anywhere the mannequin itself would not be.
-        if (targetObjects.Count > 0)
-            ApplyVenueFurniture(mapping, modDirectory, statusItems);
-        else
-            WithdrawVenueFurniture();
 
         foreach (var targetObject in targetObjects)
         {
@@ -2761,124 +2761,6 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         return null;
-    }
-
-    /// <summary>
-    /// Lends the venue's furniture to whatever collection Base points at.
-    ///
-    /// The mannequin assignment cannot reach these files. Housing VFX, the room
-    /// textures and the skybox are not drawn as part of a game object, so they
-    /// resolve through Base however correctly the mannequin is assigned — see
-    /// <see cref="PenumbraIpc.GetBaseCollection"/>.
-    ///
-    /// Borrowing Base at all is only defensible because of how it is done: the
-    /// settings are temporary, so nothing is written to the player's Penumbra
-    /// config, and they are locked to <see cref="VenueFurnitureKey"/> so only this
-    /// plugin can withdraw them. Every caller is behind the same address and
-    /// mannequin gates as the assignment itself.
-    /// </summary>
-    private void ApplyVenueFurniture(ModMapping mapping, string modDirectory, List<(bool? Ok, string Label)> statusItems)
-    {
-        if (!Config.VenueFurnitureEnabled)
-        {
-            WithdrawVenueFurniture();
-            return;
-        }
-
-        if (penumbra.GetBaseCollection() is not { } baseCollection)
-        {
-            WithdrawVenueFurniture();
-            statusItems.Add((null, "No Base collection is assigned, so the venue furniture stayed off"));
-            return;
-        }
-
-        // The version is in the signature because an update replaces the files
-        // underneath settings that already say "enabled" — the room has to be
-        // reloaded for that to show, and nothing else would notice.
-        var signature = $"{baseCollection.Id}|{modDirectory}|{mapping.LastAppliedVersion}";
-        if (string.Equals(signature, venueFurnitureSignature, StringComparison.Ordinal))
-        {
-            statusItems.Add((true, $"Venue furniture active in '{baseCollection.Name}'"));
-            return;
-        }
-
-        // Base may have been reassigned since these went on. Take them off the
-        // old collection first, quietly: the reload belongs to the apply below.
-        _ = RemoveVenueFurniture();
-
-        try
-        {
-            var code = penumbra.SetTemporaryModSettings(
-                baseCollection.Id,
-                modDirectory,
-                mapping.ModName,
-                mapping.Priority,
-                VenueFurnitureKey);
-            if (!IsSuccess(code))
-            {
-                PluginService.Log.Warning(
-                    "Penumbra would not lend the Base collection '{Collection}' to the venue furniture. Code {Code}.",
-                    baseCollection.Name,
-                    code);
-                statusItems.Add((false, "Penumbra would not apply the venue furniture"));
-                return;
-            }
-        }
-        catch (Exception exception)
-        {
-            PluginService.Log.Warning(exception, "Could not apply the venue furniture to the Base collection.");
-            statusItems.Add((false, "Penumbra would not apply the venue furniture"));
-            return;
-        }
-
-        venueFurnitureCollectionId = baseCollection.Id;
-        venueFurnitureSignature = signature;
-        PenumbraIpc.RedrawFurniture();
-        statusItems.Add((true, $"Venue furniture active in '{baseCollection.Name}'"));
-    }
-
-    /// <summary>Takes the venue furniture back off, and reloads the room if there was anything to take off.</summary>
-    private void WithdrawVenueFurniture()
-    {
-        if (RemoveVenueFurniture())
-            PenumbraIpc.RedrawFurniture();
-    }
-
-    /// <summary>
-    /// Removes the settings without reloading anything. Returns whether there
-    /// were any to remove.
-    /// </summary>
-    private bool RemoveVenueFurniture()
-    {
-        if (venueFurnitureCollectionId is not { } collectionId)
-            return false;
-
-        // Cleared first. If the call throws, the deck must not go on believing it
-        // still owns settings on a collection it can no longer reach.
-        venueFurnitureCollectionId = null;
-        venueFurnitureSignature = null;
-
-        try
-        {
-            var code = penumbra.RemoveAllTemporaryModSettings(collectionId, VenueFurnitureKey);
-            if (IsSuccess(code))
-                return true;
-
-            PluginService.Log.Warning("Penumbra kept the venue furniture on the Base collection. Code {Code}.", code);
-            return false;
-        }
-        catch (Exception exception)
-        {
-            PluginService.Log.Warning(exception, "Could not withdraw the venue furniture from the Base collection.");
-            return false;
-        }
-    }
-
-    /// <summary>Forgets the furniture settings without calling Penumbra, for when Penumbra has already dropped them.</summary>
-    private void ForgetVenueFurniture()
-    {
-        venueFurnitureCollectionId = null;
-        venueFurnitureSignature = null;
     }
 
     private bool ReleaseManagedTemporaryCollection()

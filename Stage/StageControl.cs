@@ -72,6 +72,7 @@ internal sealed class StageControl : IDisposable
         Func<bool> showHere = () => atVenue() && Effects != StageEffects.Off;
         Rig = new StageRig(Visualiser, Now, showHere);
         Floor = new DanceFloor(showHere, Visualiser, () => Rig.Previewing);
+        Snow = new Snowfall(showHere, () => Effects);
         host = new StageShowHost(this);
         // The presets, as the shared show sends them: the rig's defaults, and a few calm looks made from them (the owner,
         // 2026-12-11: "let's do some nice presets maybe? nothing crazy"). Each changes only what it names.
@@ -183,12 +184,15 @@ internal sealed class StageControl : IDisposable
 
     /// <summary>The venue's dance floor: its tiles' patterns on the beat, and the glow test (/grid debug stage-floor).</summary>
     public DanceFloor Floor { get; }
+
+    /// <summary>The snow over the club, switched in ADMIN: the shared show's, rig or no rig.</summary>
+    public Snowfall Snow { get; }
     public StageControlWindow Window { get; }
 
     /// <summary>The STAGE window: presets for a DJ or a manager, the music settings for everyone.</summary>
     public StagePanel Panel { get; }
 
-    /// <summary>ADMIN (/grid admin): the owner's own moments, the fireworks.</summary>
+    /// <summary>ADMIN (/grid admin): the owner's own moments, the fireworks and the snow.</summary>
     public StageAdminWindow Admin { get; }
 
     /// <summary>The deck's own preset programs a DJ or a manager picks from: looks, which leave the screens alone.</summary>
@@ -513,6 +517,15 @@ internal sealed class StageControl : IDisposable
 
         try
         {
+            Snow.Update();
+        }
+        catch (Exception exception)
+        {
+            PluginService.Log.Debug(exception, "[stage snow] A step failed.");
+        }
+
+        try
+        {
             ListenWhileLightsUp();
         }
         catch (Exception exception)
@@ -541,6 +554,7 @@ internal sealed class StageControl : IDisposable
         KeepWhenUiHidden = false;
         StopListening();
         Floor.Dispose();
+        Snow.Dispose();
         Rig.Dispose();
         Light.Dispose();
     }

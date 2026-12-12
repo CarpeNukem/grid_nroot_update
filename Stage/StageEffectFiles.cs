@@ -4,6 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Dalamud.Plugin.Ipc;
 
 namespace GridNrootUpdate.Stage;
@@ -17,17 +18,19 @@ namespace GridNrootUpdate.Stage;
 /// builds, like Stage/), and they are written to the plugin's config folder to be served. The probe beams, a test tool,
 /// aren't shipped: they are read from the VFX project's build folder when it is beside this repository.
 ///
+/// The snow's and the entrance scanner's files are served apart from the rig's, each set with its own tag (<see cref="Snowfall"/>,
+/// <see cref="EntranceScanner"/>), and unpacked off the game's thread: the snow's are large, and the frame would hitch.
+///
 /// The game keeps a file it has loaded by its path until it restarts, so a rebuilt effect needs a new name (or a
 /// restart) before it shows. Framework thread only.
 /// </summary>
 internal sealed class StageEffectFiles : IDisposable
 {
-    private const string Tag = "GridStageEffects";
     private const int Priority = 97;
 
-    // The embedded effects' lists (game path -> embedded file, each embedded gzipped as stageeffects/<file>.gz): the
-    // VFX project's (tools/embed-stage-effects.ps1) and the deck's own (the fireworks, tools/FireworkSound).
-    private static readonly string[] EmbeddedLists = ["stageeffects/effects.json", "stageeffects/deck_effects.json"];
+    // The rig's embedded effects' lists (game path -> embedded file, each embedded gzipped as stageeffects/<file>.gz):
+    // the VFX project's (tools/embed-stage-effects.ps1) and the deck's own (the fireworks, tools/FireworkSound).
+    private static readonly string[] RigLists = ["stageeffects/effects.json", "stageeffects/deck_effects.json"];
 
     // The test probes, from the VFX project's build/stage_rig when it is there: the folder and the file listing them.
     private const string ProbeFolder = "probe", ProbeList = "probe.json";
@@ -38,9 +41,27 @@ internal sealed class StageEffectFiles : IDisposable
     private readonly ICallGateSubscriber<object> penumbraDisposed;
     private volatile bool penumbraRestarted;
     private DateTime nextTry;
+    private readonly string tag;
+    private readonly string[] lists;
+    private readonly bool probes, inBackground;
+    private Task<Dictionary<string, string>>? unpacking;
 
+    /// <summary>The rig's effects.</summary>
     public StageEffectFiles()
+        : this("GridStageEffects", RigLists, probes: true, inBackground: false)
     {
+    }
+
+    /// <param name="tag">The temporary mod's name in Penumbra, one for each set served.</param>
+    /// <param name="lists">The embedded lists of the files served.</param>
+    /// <param name="probes">Whether the VFX project's probe beams are served too, when they are there.</param>
+    /// <param name="inBackground">Unpacked once, off the game's thread: <see cref="Ensure"/> is false until it's done.</param>
+    public StageEffectFiles(string tag, string[] lists, bool probes, bool inBackground)
+    {
+        this.tag = tag;
+        this.lists = lists;
+        this.probes = probes;
+        this.inBackground = inBackground;
         var plugins = PluginService.PluginInterface;
         addMod = plugins.GetIpcSubscriber<string, Dictionary<string, string>, string, int, int>("Penumbra.AddTemporaryModAll.V5");
         removeMod = plugins.GetIpcSubscriber<string, int, int>("Penumbra.RemoveTemporaryModAll.V5");
@@ -85,22 +106,42 @@ internal sealed class StageEffectFiles : IDisposable
             return true;
         if (DateTime.UtcNow < nextTry)
             return false;
+        if (inBackground)
+        {
+            unpacking ??= Task.Run(Unpack);
+            if (!unpacking.IsCompleted)
+            {
+                State = "unpacking them.";
+                return false;
+            }
+        }
         nextTry = DateTime.UtcNow.AddSeconds(5);
         try
         {
-            files = Unpack();
+            if (unpacking is { } done)
+            {
+                // A failed one is tried afresh next time; a good one keeps, its files stay on disk.
+                if (!done.IsCompletedSuccessfully)
+                    unpacking = null;
+                files = done.GetAwaiter().GetResult();
+            }
+            else
+            {
+                files = Unpack();
+            }
             var shipped = files.Count;
-            AddProbes(files);
+            if (probes)
+                AddProbes(files);
             if (files.Count == 0)
             {
                 State = "the deck has no stage effects in it (run tools/embed-stage-effects.ps1 and build).";
                 return false;
             }
-            var result = addMod.InvokeFunc(Tag, files, string.Empty, Priority);
+            var result = addMod.InvokeFunc(tag, files, string.Empty, Priority);
             Ready = result is 0 or 1; // Success, NothingChanged
-            var probes = files.Count - shipped;
+            var extra = files.Count - shipped;
             State = Ready
-                ? $"{shipped} effect file(s) from the deck{(probes > 0 ? $", {probes} probe file(s) from the VFX project" : string.Empty)}."
+                ? $"{shipped} effect file(s) from the deck{(extra > 0 ? $", {extra} probe file(s) from the VFX project" : string.Empty)}."
                 : $"Penumbra refused them (error {result}).";
             if (Ready)
                 PluginService.Log.Information($"[stage effects] Served {string.Join(", ", files.Keys)}");
@@ -118,13 +159,14 @@ internal sealed class StageEffectFiles : IDisposable
     public bool Has(string gamePath) => files?.ContainsKey(gamePath) == true;
 
     /// <summary>The deck's own effects, written to its config folder: game path -> file on disk.</summary>
-    private static Dictionary<string, string> Unpack()
+    private Dictionary<string, string> Unpack()
     {
         var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var assembly = typeof(StageEffectFiles).Assembly;
-        var folder = Path.Combine(PluginService.PluginInterface.GetPluginConfigDirectory(), "stage_effects");
+        // A set unpacked in the background has a folder to itself: two sets may hold the same file.
+        var folder = Path.Combine(PluginService.PluginInterface.GetPluginConfigDirectory(), inBackground ? "effects_" + tag : "stage_effects");
         Directory.CreateDirectory(folder);
-        foreach (var list in EmbeddedLists)
+        foreach (var list in lists)
             UnpackList(assembly, list, folder, found);
         return found;
     }
@@ -198,7 +240,7 @@ internal sealed class StageEffectFiles : IDisposable
         {
             try
             {
-                removeMod.InvokeFunc(Tag, Priority);
+                removeMod.InvokeFunc(tag, Priority);
             }
             catch (Exception ex)
             {

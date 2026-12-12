@@ -224,76 +224,6 @@ internal sealed class PenumbraIpc
             .InvokeFunc(collectionId, key);
 
     /// <summary>
-    /// The collection Penumbra's Base assignment currently points at.
-    ///
-    /// Base is where everything not drawn as part of a game object resolves —
-    /// Penumbra's own description of it is "World, Music, Furniture, baseline for
-    /// characters and monsters not specialized". The venue's furniture and the
-    /// effects it plays are exactly that, so a collection assigned to the mannequin
-    /// never sees those files however correctly it is assigned.
-    ///
-    /// The gate takes a plain byte rather than ApiCollectionType, which is why
-    /// this can ask without referencing Penumbra.Api at all.
-    ///
-    /// Null covers three cases that all mean the same thing here: the call is
-    /// unavailable, nothing is assigned, or the empty collection is. A player who
-    /// has put the empty collection on Base has said they want nothing applied
-    /// there, and that is not the venue's to overrule.
-    /// </summary>
-    public (Guid Id, string Name)? GetBaseCollection()
-    {
-        try
-        {
-            var assigned = GetCollectionForType(BaseCollectionAssignment);
-            return assigned is { } collection && collection.Id != Guid.Empty ? collection : null;
-        }
-        catch (Exception exception)
-        {
-            PluginService.Log.Debug(exception, "Penumbra could not report the Base collection.");
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Asks Penumbra to reload indoor housing furniture.
-    ///
-    /// Decoration loads with the room, so switching the venue's furniture on while
-    /// standing in it changes nothing until something reloads it — and
-    /// <see cref="RedrawObject"/> only redraws characters.
-    ///
-    /// Penumbra can do this, but only through its own chat command: the redraw
-    /// IPC surface is RedrawObject, RedrawAll and RedrawCollectionMembers, and
-    /// RedrawType has no furniture member. Dispatching the command is local and
-    /// sends nothing to the server, but it does sit outside the versioned API, so
-    /// a failure here is logged and never surfaced as a fault. Penumbra's own
-    /// help also calls it indoor-only and warns it "might break some customizable
-    /// decoration", which is another reason not to build anything on top of it.
-    /// </summary>
-    public static void RedrawFurniture()
-    {
-        if (!PluginService.Framework.IsInFrameworkUpdateThread)
-        {
-            // Dispatching a command reaches into the game, so it only happens on
-            // the framework thread. Skipped rather than queued: every caller is
-            // already on that thread, one of them is plugin teardown, and work
-            // scheduled from there would run after the plugin is gone. The reload
-            // is cosmetic — the settings behind it have already changed.
-            PluginService.Log.Debug("Skipped a furniture redraw requested off the framework thread.");
-            return;
-        }
-
-        try
-        {
-            if (!PluginService.Commands.ProcessCommand("/penumbra redraw furniture"))
-                PluginService.Log.Debug("Penumbra did not accept the furniture redraw command.");
-        }
-        catch (Exception exception)
-        {
-            PluginService.Log.Debug(exception, "Could not ask Penumbra to redraw furniture.");
-        }
-    }
-
-    /// <summary>
     /// Whether the mod is on in the collection, inheritance included.
     ///
     /// The tuple matches Penumbra's exactly, trailing "inherited" flag and all,
@@ -409,9 +339,6 @@ internal sealed class PenumbraIpc
             .InvokeFunc(collectionType, null, false, true);
 
     private const int RedrawTypeRedraw = 0;
-
-    /// <summary>ApiCollectionType.Default — what Penumbra's Collections tab labels "Base".</summary>
-    private const byte BaseCollectionAssignment = 0xE0;
 
     /// <summary>ApiCollectionType.MaleNonPlayerCharacter — "Male Non-Player Characters" under Penumbra's assignments.</summary>
     public const byte MaleNonPlayerCharacterAssignment = 3;

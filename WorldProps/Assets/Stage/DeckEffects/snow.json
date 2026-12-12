@@ -1,0 +1,9 @@
+{
+  "from": "tools/Snow/build_snow.py",
+  "files": {
+    "vfx/gridstage/stage_snow_light.avfx": "stage_snow_light.avfx",
+    "vfx/gridstage/stage_snow_medium.avfx": "stage_snow_medium.avfx",
+    "vfx/gridstage/stage_snow_heavy.avfx": "stage_snow_heavy.avfx",
+    "vfx/gridstage/tex/stage_snow.atex": "stage_snow.atex"
+  }
+}

@@ -18,6 +18,8 @@ cache/
 # PropBuilder's previews (PNGs and OBJs beside the built venue props)
 WorldProps/Assets/build/
 WorldProps/Assets/Pool/build/
+WorldProps/Assets/Lift/build/
+WorldProps/Assets/Scanner/build/
 WorldProps/Assets/Stage/build/
 
 # Cloudflare backend (backend/)

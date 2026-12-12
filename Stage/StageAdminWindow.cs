@@ -8,7 +8,8 @@ namespace GridNrootUpdate.Stage;
 /// ADMIN (/grid admin): the owner's own moments, kept out of STAGE (the owner, 2026-12-11: "another admin menu where I
 /// can do different stuff... like maybe firing huge firework"; "Just me"). For now the fireworks: a volley of the game's
 /// festival fireworks over the stage, or the screens counting down from 10 with the volley bursting on zero. Both go to
-/// every deck at the venue as counts in the shared show, like a DJ's moments, when this deck drives the show.
+/// every deck at the venue as counts in the shared show, like a DJ's moments, when this deck drives the show. And the
+/// snow over the club (2026-12-12), a setting of the same show: it needs no rig, and stays on until it's switched off.
 /// </summary>
 internal sealed class StageAdminWindow
 {
@@ -40,7 +41,7 @@ internal sealed class StageAdminWindow
         var scale = uiScale();
         using var fontScale = CyberdeckTheme.PushFontScale(scale);
         using var theme = CyberdeckTheme.Push(scale);
-        ImGui.SetNextWindowSize(new Vector2(380, 300) * scale, ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowSize(new Vector2(380, 380) * scale, ImGuiCond.FirstUseEver);
         if (focus)
         {
             ImGui.SetNextWindowFocus();
@@ -54,17 +55,17 @@ internal sealed class StageAdminWindow
         }
 
         var rig = stage.Rig;
-        if (!rig.HasMoments)
-            ImGui.TextColored(CyberdeckTheme.Palette.Magenta, "Hang the rig on the venue's stage first (STAGE).");
-        else if (stage.Share.Drives)
+        if (stage.Share.Drives)
             ImGui.TextColored(CyberdeckTheme.Palette.Cyan, "Plays at every deck at the venue.");
         else
             ImGui.TextColored(CyberdeckTheme.Palette.Magenta, "This deck only: it isn't driving the shared show.");
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("What's fired here goes to every deck at the venue while this deck drives the shared show\n(linked as a manager or the DJ in STAGE). Unlinked, it plays here alone.");
+            ImGui.SetTooltip("What's set or fired here goes to every deck at the venue while this deck drives the shared show\n(linked as a manager or the DJ in STAGE). Unlinked, it plays here alone.");
 
         ImGui.Spacing();
         ImGui.TextColored(CyberdeckTheme.Palette.Cyan, "FIREWORKS");
+        if (!rig.HasMoments)
+            ImGui.TextColored(CyberdeckTheme.Palette.Magenta, "Hang the rig on the venue's stage first (STAGE).");
         var size = rig.FireworkSize;
         ImGui.SetNextItemWidth(200 * scale);
         if (ImGui.SliderFloat("Size", ref size, StageRig.LeastFireworkSize, StageRig.MostFireworkSize, "%.2f"))
@@ -87,7 +88,35 @@ internal sealed class StageAdminWindow
             ImGui.TextWrapped(said);
         }
 
+        ImGui.Spacing();
+        ImGui.TextColored(CyberdeckTheme.Palette.Cyan, "SNOW");
+        DrawSnow(stage.Snow, scale);
+
         ImGui.End();
+    }
+
+    private static void DrawSnow(Snowfall snow, float scale)
+    {
+        var on = snow.Strength != SnowStrength.Off;
+        if (ImGui.Checkbox("Snow over the club###admin_snow", ref on))
+            snow.Strength = on ? snow.Chosen : SnowStrength.Off;
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("The Christmas mod's snow, falling on the rooftop club on every deck: nobody needs the mod.\nIt needs no rig, and stays on until you switch it off.\nA deck with STAGE EFFECTS on Low draws the light snow; on Off, none.");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(110 * scale);
+        if (ImGui.BeginCombo("###admin_snow_strength", (on ? snow.Strength : snow.Chosen).ToString()))
+        {
+            foreach (var strength in new[] { SnowStrength.Light, SnowStrength.Medium, SnowStrength.Heavy })
+            {
+                if (!ImGui.Selectable(strength.ToString(), strength == (on ? snow.Strength : snow.Chosen)))
+                    continue;
+                snow.Chosen = strength;
+                if (on)
+                    snow.Strength = strength;
+            }
+            ImGui.EndCombo();
+        }
+        ImGui.TextColored(CyberdeckTheme.Palette.TextMuted, snow.Status);
     }
 
     private void Shot(StageRig rig, StageShot shot, string label, string about)

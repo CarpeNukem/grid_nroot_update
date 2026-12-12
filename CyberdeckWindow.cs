@@ -21,8 +21,7 @@ internal sealed partial class CyberdeckWindow
     private const string PlayerSyncSyncshellId = "n_root";
     private const string TarotReaderRecipient = "Virginia John@Raiden";
     private const string TarotReadingRequestMessage = "Hello, I'd like to request a tarot reading.";
-    private static readonly string DeckVersion =
-        typeof(CyberdeckWindow).Assembly.GetName().Version is { } deckVersion ? deckVersion.ToString(3) : "unknown";
+    private static readonly string DeckVersion = NewVersions.DeckVersion;
     private static readonly string IntrusionEncryptedPayload = DecodeIntrusionReward(
         [0x59, 0x26, 0x56, 0x29, 0x0A, 0x2F, 0x3C, 0x07, 0x0C, 0x2E, 0x57, 0x31, 0x55, 0x3D, 0x37, 0x17, 0x5D, 0x26, 0x25, 0x59]);
     private static readonly string IntrusionPayloadHint = DecodeIntrusionReward(
@@ -78,7 +77,6 @@ internal sealed partial class CyberdeckWindow
     private readonly Action assignAll;
     private readonly Action checkForUpdates;
     private readonly Action<bool> autoOpenChanged;
-    private readonly Action<bool> venueFurnitureChanged;
     private readonly Func<bool> isPenumbraAvailable;
     private readonly Func<UpdateUiSnapshot> getUpdateStatus;
     private readonly Func<bool> isAtVenue;
@@ -167,7 +165,6 @@ internal sealed partial class CyberdeckWindow
         Action assignAll,
         Action checkForUpdates,
         Action<bool> autoOpenChanged,
-        Action<bool> venueFurnitureChanged,
         Func<bool> isPenumbraAvailable,
         Func<UpdateUiSnapshot> getUpdateStatus,
         Func<bool> isAtVenue,
@@ -192,7 +189,6 @@ internal sealed partial class CyberdeckWindow
         this.assignAll = assignAll;
         this.checkForUpdates = checkForUpdates;
         this.autoOpenChanged = autoOpenChanged;
-        this.venueFurnitureChanged = venueFurnitureChanged;
         this.isPenumbraAvailable = isPenumbraAvailable;
         this.getUpdateStatus = getUpdateStatus;
         this.isAtVenue = isAtVenue;
@@ -819,9 +815,29 @@ internal sealed partial class CyberdeckWindow
     /// <summary>A row of the deck's own stage settings under the venue mod's, when the build has the stage.</summary>
     internal Action? DrawStageSettings { get; set; }
 
+    /// <summary>A newer deck than this one that is out, when there is one; see <see cref="NewVersions"/>.</summary>
+    internal Func<string?>? NewerDeck { get; set; }
+
+    /// <summary>A newer deck that is out, as a button to Dalamud's plugin installer, where it is updated.</summary>
+    private void DrawNewerDeck()
+    {
+        if (NewerDeck?.Invoke() is not { } newer)
+            return;
+
+        using (CyberdeckTheme.PushAccentButton())
+        {
+            if (ImGui.Button($"CYBERDECK v{newer} IS OUT // UPDATE###newer_deck", new Vector2(ImGui.GetContentRegionAvail().X, GetVenueModRowHeight(GetUiScale()))))
+                NewVersions.OpenInstaller();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip($"You have v{DeckVersion}. This opens Dalamud's plugin installer at the deck: press Update there.");
+        ImGui.Spacing();
+    }
+
     private void DrawHomeView()
     {
         DrawDeckHeader();
+        DrawNewerDeck();
         if (DrawStageSettings is { } stageSettings)
         {
             stageSettings();
@@ -4367,18 +4383,6 @@ internal sealed partial class CyberdeckWindow
         }
         DrawMutedWrapped(
             "Brings the deck up when a broadcast arrives. Never during combat, a duty, a cutscene, or a loading screen.");
-
-        var venueFurniture = config.VenueFurnitureEnabled;
-        if (ImGui.Checkbox("Venue furniture", ref venueFurniture))
-        {
-            config.VenueFurnitureEnabled = venueFurniture;
-            config.Save();
-            venueFurnitureChanged(venueFurniture);
-        }
-        DrawMutedWrapped(
-            "Applies the venue's furniture and the effects it plays while you are at The Grid. These live in "
-            + "Penumbra's Base collection rather than the mannequin's, so the deck borrows it temporarily - nothing "
-            + "is written to your Penumbra settings, and it is taken back off when you leave.");
 
         var venueZones = config.VenueZonesEnabled;
         if (ImGui.Checkbox("Activation zones", ref venueZones))

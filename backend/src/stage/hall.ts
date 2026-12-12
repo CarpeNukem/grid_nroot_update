@@ -6,6 +6,7 @@ import {
 	HALL_NAME,
 	isCharacterName,
 	isManager,
+	keepHung,
 	MAX_MESSAGE_CHARS,
 	MAX_SOCKETS,
 	MESSAGE_WINDOW_MS,
@@ -189,14 +190,15 @@ export class StageHall extends DurableObject<Env> {
 			return;
 		}
 
-		const settings = parseSettings(asked);
-		if (settings === undefined) {
+		const given = parseSettings(asked);
+		if (given === undefined) {
 			this.refuse(ws, "bad-settings");
 			return;
 		}
 
 		// The same show again is no change: no write, and the sender alone is answered.
 		const current = this.show();
+		const settings = keepHung(given, current?.settings);
 		const text = JSON.stringify(settings);
 		if (current !== null && JSON.stringify(current.settings) === text) {
 			this.send(ws, showMessage(current));

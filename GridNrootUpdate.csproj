@@ -7,7 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
   </PropertyGroup>
 
   <!-- The tests are a project of their own, linking the guest log's model; see tests/GuestLogTests. -->
@@ -31,13 +31,24 @@
     <EmbeddedResource Include="WorldProps\Assets\Pool\*.mdl;WorldProps\Assets\Pool\*.tex.gz" LogicalName="pool/%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- The club's moving lift doors, built by tools/PropBuilder (liftdoors) into WorldProps/Assets/Lift, embedded as lift/<file name>; see LiftDoors.cs. -->
+  <ItemGroup>
+    <EmbeddedResource Include="WorldProps\Assets\Lift\*.mdl;WorldProps\Assets\Lift\*.tex.gz" LogicalName="lift/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The entrance's laser scanner: its wall unit, built by tools/PropBuilder (scanner), embedded as scanner/<file name>; its light, built by tools/Scanner, with the stage's effects. See EntranceScanner.cs. -->
+  <ItemGroup>
+    <EmbeddedResource Include="WorldProps\Assets\Scanner\*.mdl;WorldProps\Assets\Scanner\*.tex.gz" LogicalName="scanner/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="WorldProps\Assets\Scanner\*.avfx.gz;WorldProps\Assets\Scanner\scanner.json" LogicalName="stageeffects/%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- The DJ truss's moving head (base, yoke, head, its lenses) and its textures, built by tools/PropBuilder (movinghead) into WorldProps/Assets/Stage, embedded as stage/<file name>; see Stage/StageRig.cs. -->
   <ItemGroup>
     <EmbeddedResource Include="WorldProps\Assets\Stage\*.mdl;WorldProps\Assets\Stage\*.tex.gz;WorldProps\Assets\Stage\*.json" LogicalName="stage/%(Filename)%(Extension)" />
     <!-- The VFX project's beam, laser, lens and haze effects, copied in by tools/embed-stage-effects.ps1; see Stage/StageEffectFiles.cs. -->
     <EmbeddedResource Include="WorldProps\Assets\Stage\Effects\*.gz;WorldProps\Assets\Stage\Effects\effects.json" LogicalName="stageeffects/%(Filename)%(Extension)" />
-    <!-- The deck's own effects beside the VFX project's (the admin window's fireworks, built by tools/FireworkSound), listed in deck_effects.json: a folder tools/embed-stage-effects.ps1 never touches. -->
-    <EmbeddedResource Include="WorldProps\Assets\Stage\DeckEffects\*.gz;WorldProps\Assets\Stage\DeckEffects\deck_effects.json" LogicalName="stageeffects/%(Filename)%(Extension)" />
+    <!-- The deck's own effects beside the VFX project's (the admin window's fireworks, built by tools/FireworkSound, listed in deck_effects.json; its snow, built by tools/Snow, in snow.json): a folder tools/embed-stage-effects.ps1 never touches. -->
+    <EmbeddedResource Include="WorldProps\Assets\Stage\DeckEffects\*.gz;WorldProps\Assets\Stage\DeckEffects\*.json" LogicalName="stageeffects/%(Filename)%(Extension)" />
     <!-- The sounds the deck plays itself: the fireworks' volley and the countdown's pips (tools/FireworkSound; Stage/StageSounds.cs). -->
     <EmbeddedResource Include="WorldProps\Assets\Stage\DeckSounds\*.wav.gz" LogicalName="stagesounds/%(Filename)%(Extension)" />
   </ItemGroup>

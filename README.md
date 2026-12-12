@@ -17,7 +17,7 @@ The release source is locked to `CarpeNukem/grid_nroot_update`. The plugin check
 
 - `/thegrid`, `/grid`, or `/cyberdeck` opens The Grid Cyberdeck.
 - `/thegrid update`, `/grid update`, or `/cyberdeck update` checks GitHub releases and applies the latest matching venue mod.
-- `/thegrid repair`, `/grid repair`, or `/cyberdeck repair` downloads the current venue mod again, reinstalls it, retires the copy it replaces, and redoes the collection, mannequin and furniture setup. Use it when the venue looks wrong and you do not want to work out why.
+- `/thegrid repair`, `/grid repair`, or `/cyberdeck repair` downloads the current venue mod again, reinstalls it, retires the copy it replaces, and redoes the collection and mannequin setup. Use it when the venue looks wrong and you do not want to work out why.
 - `/thegrid config`, `/grid config`, or `/cyberdeck config` opens the configuration window.
 
 The venue's three managers (the deck's venue-manager list: Carpe Nukem, Rhas J'ae and Sketch Nine, of Raiden) also have shortcuts that open things from anywhere. To anyone else these are unknown commands, and the help lists only the three above; guests reach the Cipher Vault from the deck and the games from their markers at the venue.
@@ -55,6 +55,16 @@ The arcade's high scores are shared across The Grid. A cabinet's table shows the
 
 With automatic updates off, a release that is waiting to be installed is still downloaded at login, so pressing **Update** later is an install rather than a wait. The cached file is used only while it is exactly the size GitHub reports for the asset.
 
+While you play, the deck looks for new versions a little after login and every half hour after: of itself, in the plugin feed, and of the venue mod, in the GitHub releases. Each new version is announced once, with a line in chat and a notification. A newer deck also shows as a button on the home screen, which opens Dalamud's plugin installer, where it is updated; the deck never updates itself.
+
+### What the deck draws in the house
+
+These stand in the venue's own house only, on this deck's screen, and nothing about them is sent anywhere:
+
+- **The lift doors.** The ground floor's way up and the club's way down open for whoever walks up to them and shut behind them. The two arrival doors match them and stay shut. The doors stop nobody.
+- **The entrance scanner.** Two units on the wall beside the entrance run a fan of laser light over whoever comes in, feet to head and back, for as long as they stand there.
+- **Snow.** Falls on the rooftop club while the venue has it switched on. **STAGE EFFECTS** on the home screen set to Low keeps it light, and Off leaves it out.
+
 ### The managers' guest log
 
 A venue manager's deck keeps a visitor log while its manager is at The Grid: who came, from which world, when they arrived and when they were last seen. It is a file, `guest_log.json`, in the plugin's config folder on that manager's own machine. Names in it are plain text, nothing in it is sent anywhere, and nights older than 90 days are deleted with everyone seen on no later one (30 or 180 days can be chosen in Settings; someone who keeps coming keeps the date they were first seen). Nobody else's deck records anything: on a guest's deck no visitor is ever logged, and the anonymous session history that earlier versions kept there is cleared within a week of the update.
@@ -79,7 +89,7 @@ dotnet build GridNrootUpdate.csproj -c Release
 
 When the private arcade repository is checked out beside this one as `../grid_arcade`, the build compiles it too and puts `GridArcade.dll` in the package. Without it, the package is built without the arcade.
 
-Upload `bin/Release/dist/GridNrootUpdate-2.1.0.zip` to a GitHub release named `plugin-v2.1.0`, then bump the Grid entry in the n_root feed to match. That feed is what users add in Dalamud:
+Upload `bin/Release/dist/GridNrootUpdate-2.2.0.zip` to a GitHub release named `plugin-v2.2.0`, then bump the Grid entry in the n_root feed to match. That feed is what users add in Dalamud:
 
 ```text
 https://raw.githubusercontent.com/CarpeNukem/n_root/main/repo.json

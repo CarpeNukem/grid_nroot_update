@@ -508,9 +508,15 @@ other halls, and smaller than either:
   change: the program, beams, lasers, colours, haze, whether the rig is hung.
   Each deck plays the show itself, from the music it hears, so no beat, frame
   or light level passes through the hall. The hall does not know what any
-  setting means: it checks the shape and passes it on, and each deck clamps
-  every value and keeps its own limits (at most three flashes a second, never
-  a dark stage) whatever arrives.
+  setting means, save the one below: it checks the shape and passes it on, and
+  each deck clamps every value and keeps its own limits (at most three flashes
+  a second, never a dark stage) whatever arrives.
+- **An old deck never takes the stage down.** A dev build from before 2.1.0
+  sends `hung: false` whenever a loading screen takes its own rig down, so a DJ
+  on one ended the show for everyone by coming into the house. From a deck that
+  doesn't send `wallOff` (every deck since 2.1.0 does), `hung: false` is kept
+  as `true` while the stage is up (`keepHung` in `src/stage/protocol.ts`). Its
+  LIGHTS DOWN looks the same, so that is ignored too: the DJ needs the update.
 - **One Worker request per deck per visit.** `GET /v1/stage?name=...&v=1` with
   a WebSocket upgrade, characters only, on a connection limit of its own
   (`STAGE_CONNECT_LIMITER`, ten a minute per address). A deck backs off as it
